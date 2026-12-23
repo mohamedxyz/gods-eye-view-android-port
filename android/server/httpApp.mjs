@@ -107,7 +107,9 @@ export function createHttpApp({
       res.statusCode = 405;
       return res.end();
     }
-    const found = await staticFile(root, req.url);
+    // A share link's code is read by the page itself.
+    const isShare = /^\/share\/[^/?#]+\/?(?:[?#]|$)/.test(req.url);
+    const found = await staticFile(root, isShare ? '/' : req.url);
     if (!found) {
       res.statusCode = 404;
       return res.end('Not found');

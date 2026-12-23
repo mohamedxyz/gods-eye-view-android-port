@@ -1,7 +1,8 @@
 /**
  * Entry of the Node process inside the Android app. The app sets GEV_ROOT (the
  * unpacked files, also the working directory), GEV_APP_TOKEN, GEV_APP_PORT and
- * GEV_READY_FILE before Node starts.
+ * GEV_READY_FILE before Node starts, and GEV_OUTBOX, the folder it watches for
+ * files to save and links to share.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +12,7 @@ import { apiNotFoundPlugin } from '../../server/standalone/api-not-found.js';
 import { googleTokenUnavailablePlugin } from '../../server/standalone/google-token-unavailable.js';
 import { standaloneVoiceTools } from '../../server/standalone/voiceTools.js';
 import { bootstrapScript } from './bootstrap.mjs';
+import { createDeviceRoutes } from './device.mjs';
 import { createHttpApp } from './httpApp.mjs';
 
 const root = process.env.GEV_ROOT;
@@ -44,6 +46,14 @@ const { httpServer, middlewares } = createHttpApp({
   apiHeaders,
   bootstrap: () => bootstrapScript(process.env),
 });
+
+middlewares.use(
+  '/android',
+  createDeviceRoutes({
+    folder: process.env.GEV_OUTBOX || path.join(root, '.outbox'),
+    origin: `http://127.0.0.1:${port}`,
+  }),
+);
 
 const tools = standaloneVoiceTools();
 const server = {

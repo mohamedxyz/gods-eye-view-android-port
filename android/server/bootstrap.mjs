@@ -1,3 +1,7 @@
+import { pageBack } from './pageBack.mjs';
+import { HOSTED_ORIGIN, pageLinks, sharedPath } from './pageLinks.mjs';
+import { pageSaves } from './pageSaves.mjs';
+
 /**
  * The script the page loads before the application. It supplies the browser
  * keys at launch, so none is built into the APK, and adapts two things that
@@ -35,5 +39,12 @@ export function bootstrapScript(env) {
     __GEV_CESIUM_TOKEN__: env.CESIUM_ION_TOKEN || '',
     __GEV_MAPILLARY_TOKEN__: env.MAPILLARY_CLIENT_TOKEN || '',
   };
-  return `Object.assign(window, ${JSON.stringify(values)});\n(${pageSetup})();\n`;
+  return [
+    `Object.assign(window, ${JSON.stringify(values)});`,
+    `(${pageSetup})();`,
+    `(${pageSaves})();`,
+    `(${pageLinks})(${sharedPath}, ${JSON.stringify(HOSTED_ORIGIN)});`,
+    `(${pageBack})();`,
+    '',
+  ].join('\n');
 }

@@ -76,6 +76,12 @@ test('files carry their type and headers and cannot leave the folder', async () 
     assert.equal((await get(url, signed)).status, 404, url);
 });
 
+test('a share link opens the page, which reads the code', async () => {
+  for (const url of ['/share/ARCQ0jsYwuYC', '/share/ARCQ0jsYwuYC/?a=1'])
+    assert.equal((await get(url, signed)).body, '<p>page</p>');
+  assert.equal((await get('/share/a/b', signed)).status, 404);
+});
+
 test('a failing route answers 500 and the server lives on', async () => {
   assert.equal((await get('/api/bad', signed)).status, 500);
   assert.equal((await get('/', signed)).status, 200);

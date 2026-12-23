@@ -24,6 +24,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -38,18 +39,28 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
 
 /** One screen: a WebView on the app's own server, or why there is none. */
 class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var files: NodeFiles
     private lateinit var frame: FrameLayout
+    private lateinit var outbox: Outbox
     private var web: WebView? = null
     private var bound = false
     private var waitingSince = 0L
     private var quickFailures = 0
     private var chosenFiles: ValueCallback<Array<Uri>>? = null
     private var microphone: PermissionRequest? = null
+    private var backTimeout: Runnable? = null
+
+    /** A video or photo the page shows full screen, above the page. */
+    private var fullscreen: View? = null
+    private var fullscreenEnded: WebChromeClient.CustomViewCallback? = null
+
+    /** Text with a share link that arrived before the page could open it. */
+    private var sharedText: String? = null
 
     private val poll = object : Runnable {
         override fun run() {
@@ -81,6 +92,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         files = NodeFiles(this)
+        outbox = Outbox(this, files.outbox, REQUEST_SAVE, savedInstanceState)
+        if (savedInstanceState == null) sharedText = sharedText(intent)
         frame = FrameLayout(this).apply { setBackgroundColor(BACKGROUND) }
         setContentView(frame)
         if (Build.VERSION.SDK_INT >= 30) keepClearOfSystemBars()
@@ -117,6 +130,7 @@ class MainActivity : Activity() {
     }
 
     private fun show(view: View) {
+        leaveFullscreen()
         web?.let {
             frame.removeView(it)
             it.destroy()
@@ -193,7 +207,44 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setCookie(
             ORIGIN,
             "$TOKEN_COOKIE=$token; Path=/; HttpOnly; SameSite=Strict",
-        ) { view.loadUrl("$ORIGIN/") }
+        ) {
+            val shared = sharedText
+            sharedText = null
+            view.loadUrl(if (shared == null) "$ORIGIN/" else openAddress(shared))
+        }
+    }
+
+    /** The server finds the link in the text and answers with the page's address for it. */
+    private fun openAddress(shared: String) =
+        Uri.parse("$ORIGIN/android/open").buildUpon()
+            .appendQueryParameter("text", shared.take(MAX_SHARED_TEXT)).build().toString()
+
+    private fun sharedText(intent: Intent?): String? = when {
+        intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        intent.action == Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+        intent.action == Intent.ACTION_VIEW -> intent.dataString
+        else -> null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openShared(sharedText(intent) ?: return)
+    }
+
+    private fun openShared(text: String) {
+        val view = web
+        if (view == null) {
+            sharedText = text
+            return
+        }
+        val quoted = JSONObject.quote(text.take(MAX_SHARED_TEXT))
+        view.evaluateJavascript("window.__gevAndroid ? __gevAndroid.open($quoted) : null") { opened ->
+            when (opened) {
+                "true" -> Unit
+                "false" -> toast(R.string.no_share_link)
+                else -> if (view === web) view.loadUrl(openAddress(text))
+            }
+        }
     }
 
     private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
@@ -206,7 +257,9 @@ class MainActivity : Activity() {
             val uri = request.url
             // Embedded players keep their own frames; the page itself never leaves.
             if (!request.isForMainFrame || isOwn(uri)) return false
-            if (uri.scheme in LINK_SCHEMES) {
+            if (uri.host == HOSTED && uri.path?.startsWith("/share/") == true) {
+                openShared(uri.toString())
+            } else if (uri.scheme in LINK_SCHEMES) {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
                 } catch (_: ActivityNotFoundException) {
@@ -227,7 +280,48 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun leaveFullscreen() {
+        val view = fullscreen ?: return
+        val ended = fullscreenEnded
+        fullscreen = null
+        fullscreenEnded = null
+        frame.removeView(view)
+        hideSystemBars(false)
+        ended?.onCustomViewHidden()
+    }
+
+    private fun hideSystemBars(hidden: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val bars = WindowInsets.Type.systemBars()
+            window.insetsController?.apply {
+                systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                if (hidden) hide(bars) else show(bars)
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (!hidden) {
+                View.SYSTEM_UI_FLAG_VISIBLE
+            } else {
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            }
+        }
+    }
+
     private inner class Chrome : WebChromeClient() {
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            if (fullscreen != null) return callback.onCustomViewHidden()
+            fullscreen = view
+            fullscreenEnded = callback
+            view.setBackgroundColor(Color.BLACK)
+            view.keepScreenOn = true
+            frame.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            hideSystemBars(true)
+        }
+
+        override fun onHideCustomView() = leaveFullscreen()
+
         override fun onPermissionRequest(request: PermissionRequest) {
             val audio = PermissionRequest.RESOURCE_AUDIO_CAPTURE
             if (!isOwn(request.origin) || audio !in request.resources) return request.deny()
@@ -281,6 +375,7 @@ class MainActivity : Activity() {
 
     @Deprecated("The replacement needs AndroidX")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        if (code == REQUEST_SAVE) return outbox.onPlaceChosen(data?.data.takeIf { result == RESULT_OK })
         if (code != REQUEST_FILES) return
         val several = data?.clipData
         val uris = when {
@@ -292,13 +387,27 @@ class MainActivity : Activity() {
         chosenFiles = null
     }
 
-    /** Back closes the open phone sheet, else leaves the app running behind. */
+    /** Back closes the top open surface (android/server/pageBack.mjs), else leaves the app running behind. */
     private fun goBack() {
+        if (fullscreen != null) return leaveFullscreen()
         val view = web ?: return leave()
-        view.evaluateJavascript(CLOSE_SHEET) { closed -> if (closed != "true") leave() }
+        // Pressed again before the page answered, or no answer: leave, never trap the user.
+        if (backTimeout != null) return leave()
+        val timeout = Runnable { leave() }
+        backTimeout = timeout
+        main.postDelayed(timeout, BACK_TIMEOUT_MS)
+        view.evaluateJavascript("window.__gevAndroid?.back() === true") { closed ->
+            if (backTimeout === timeout && closed != "true") leave() else if (backTimeout === timeout) endBack()
+        }
+    }
+
+    private fun endBack() {
+        backTimeout?.let(main::removeCallbacks)
+        backTimeout = null
     }
 
     private fun leave() {
+        endBack()
         moveTaskToBack(true)
     }
 
@@ -307,16 +416,25 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        outbox.onStart()
         web?.onResume()
     }
 
     override fun onStop() {
+        outbox.onStop()
         web?.onPause()
         super.onStop()
     }
 
+    override fun onSaveInstanceState(state: Bundle) {
+        super.onSaveInstanceState(state)
+        outbox.save(state)
+    }
+
     override fun onDestroy() {
         stop()
+        endBack()
+        outbox.close()
         web?.destroy()
         web = null
         super.onDestroy()
@@ -332,13 +450,13 @@ class MainActivity : Activity() {
         const val MAX_QUICK_FAILURES = 3
         const val REQUEST_FILES = 1
         const val REQUEST_MICROPHONE = 2
+        const val REQUEST_SAVE = 3
+        const val BACK_TIMEOUT_MS = 1500L
+        const val MAX_SHARED_TEXT = 8000
+
+        /** HOSTED_ORIGIN in android/server/pageLinks.mjs. */
+        const val HOSTED = "app.godseyeview.ai"
         val BACKGROUND = Color.rgb(10, 10, 15)
         val LINK_SCHEMES = setOf("https", "http", "mailto", "geo")
-        const val CLOSE_SHEET = """(() => {
-            if (!document.body.hasAttribute('data-mobile-sheet')) return false;
-            document.dispatchEvent(new KeyboardEvent('keydown',
-                { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
-            return !document.body.hasAttribute('data-mobile-sheet');
-        })()"""
     }
 }
