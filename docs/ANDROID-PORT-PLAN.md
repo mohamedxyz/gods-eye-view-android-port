@@ -18,11 +18,11 @@ Android app
 └── :node process   Kotlin service → JNI → libnode → server bundle → data providers
 ```
 
-| Alternative | Why not |
-| --- | --- |
-| Native rewrite | Re-creates thousands of source files for no new capability |
-| Capacitor | Its load-from-URL settings are documented as [not for production](https://capacitorjs.com/docs/config), and this design needs a local URL |
-| Remote server | Needs hosting, authentication and shared keys. Kept as the fallback if on-device Node fails |
+| Alternative    | Why not                                                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Native rewrite | Re-creates thousands of source files for no new capability                                                                                |
+| Capacitor      | Its load-from-URL settings are documented as [not for production](https://capacitorjs.com/docs/config), and this design needs a local URL |
+| Remote server  | Needs hosting, authentication and shared keys. Kept as the fallback if on-device Node fails                                               |
 
 ## What we know
 
@@ -57,17 +57,17 @@ Android app
 
 ## Required changes
 
-| Area | Change |
-| --- | --- |
-| Server entry | New entry that installs the provider plugins on a plain HTTP server, serves `dist/`, and keeps the app's security headers |
-| Writable files | Unpack server files to app storage and `chdir` there before importing providers |
-| Loopback access | Other apps can reach the port, and the current Origin checks can be forged. Require a random per-launch token, held in an `HttpOnly; SameSite=Strict` cookie, on every request |
-| Data Library loader | `src/library/source.js` omits credentials; send the cookie to our own origin |
-| Browser keys | Google, Cesium and Mapillary keys are fixed at build time. Supply them at launch, so none ships in the APK |
-| ChatGPT sign-in | Needs `child_process`; hide it. API keys still work |
-| Port | Keep it fixed: a new port is a new origin and loses saved settings |
-| WebView | File chooser, downloads, microphone, external links, Back button, insets, fullscreen |
-| USB radio (SDR) | WebView has no WebUSB; hide it at first |
+| Area                | Change                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Server entry        | New entry that installs the provider plugins on a plain HTTP server, serves `dist/`, and keeps the app's security headers                                                      |
+| Writable files      | Unpack server files to app storage and `chdir` there before importing providers                                                                                                |
+| Loopback access     | Other apps can reach the port, and the current Origin checks can be forged. Require a random per-launch token, held in an `HttpOnly; SameSite=Strict` cookie, on every request |
+| Data Library loader | `src/library/source.js` omits credentials; send the cookie to our own origin                                                                                                   |
+| Browser keys        | Google, Cesium and Mapillary keys are fixed at build time. Supply them at launch, so none ships in the APK                                                                     |
+| ChatGPT sign-in     | Needs `child_process`; hide it. API keys still work                                                                                                                            |
+| Port                | Keep it fixed: a new port is a new origin and loses saved settings                                                                                                             |
+| WebView             | File chooser, downloads, microphone, external links, Back button, insets, fullscreen                                                                                           |
+| USB radio (SDR)     | WebView has no WebUSB; hide it at first                                                                                                                                        |
 
 ## Phases
 
@@ -80,14 +80,14 @@ the packaged server passes a test on desktop Node 24.
 
 ### 2. Real-phone check (decides the design)
 
-| Check | Pass |
-| --- | --- |
-| Node starts | Globe page loads on arm64 |
-| Globe | At least 30 fps on Low quality while panning |
-| Stability | 20 minutes with flights and satellites, no crash |
-| Resume | Works after 10 minutes in the background |
-| Microphone | Voice starts from the `127.0.0.1` page |
-| Memory | No out-of-memory kill on a 6 GB phone |
+| Check       | Pass                                             |
+| ----------- | ------------------------------------------------ |
+| Node starts | Globe page loads on arm64                        |
+| Globe       | At least 30 fps on Low quality while panning     |
+| Stability   | 20 minutes with flights and satellites, no crash |
+| Resume      | Works after 10 minutes in the background         |
+| Microphone  | Voice starts from the `127.0.0.1` page           |
+| Memory      | No out-of-memory kill on a 6 GB phone            |
 
 If Node fails, try a source build, then the remote server. If the globe fails,
 cut layers and resolution before considering a native renderer.
