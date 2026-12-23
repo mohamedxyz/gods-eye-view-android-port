@@ -38,6 +38,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
 
 /** One screen: a WebView on the app's own server, or why there is none. */
 class MainActivity : Activity() {
@@ -51,6 +52,9 @@ class MainActivity : Activity() {
     private var quickFailures = 0
     private var chosenFiles: ValueCallback<Array<Uri>>? = null
     private var microphone: PermissionRequest? = null
+
+    /** Text with a share link that arrived before the page could open it. */
+    private var sharedText: String? = null
 
     private val poll = object : Runnable {
         override fun run() {
@@ -83,6 +87,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         files = NodeFiles(this)
         outbox = Outbox(this, files.outbox, REQUEST_SAVE, savedInstanceState)
+        if (savedInstanceState == null) sharedText = sharedText(intent)
         frame = FrameLayout(this).apply { setBackgroundColor(BACKGROUND) }
         setContentView(frame)
         if (Build.VERSION.SDK_INT >= 30) keepClearOfSystemBars()
@@ -195,7 +200,44 @@ class MainActivity : Activity() {
         CookieManager.getInstance().setCookie(
             ORIGIN,
             "$TOKEN_COOKIE=$token; Path=/; HttpOnly; SameSite=Strict",
-        ) { view.loadUrl("$ORIGIN/") }
+        ) {
+            val shared = sharedText
+            sharedText = null
+            view.loadUrl(if (shared == null) "$ORIGIN/" else openAddress(shared))
+        }
+    }
+
+    /** The server finds the link in the text and answers with the page's address for it. */
+    private fun openAddress(shared: String) =
+        Uri.parse("$ORIGIN/android/open").buildUpon()
+            .appendQueryParameter("text", shared.take(MAX_SHARED_TEXT)).build().toString()
+
+    private fun sharedText(intent: Intent?): String? = when {
+        intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        intent.action == Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+        intent.action == Intent.ACTION_VIEW -> intent.dataString
+        else -> null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openShared(sharedText(intent) ?: return)
+    }
+
+    private fun openShared(text: String) {
+        val view = web
+        if (view == null) {
+            sharedText = text
+            return
+        }
+        val quoted = JSONObject.quote(text.take(MAX_SHARED_TEXT))
+        view.evaluateJavascript("window.__gevAndroid ? __gevAndroid.open($quoted) : null") { opened ->
+            when (opened) {
+                "true" -> Unit
+                "false" -> toast(R.string.no_share_link)
+                else -> if (view === web) view.loadUrl(openAddress(text))
+            }
+        }
     }
 
     private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
@@ -208,7 +250,9 @@ class MainActivity : Activity() {
             val uri = request.url
             // Embedded players keep their own frames; the page itself never leaves.
             if (!request.isForMainFrame || isOwn(uri)) return false
-            if (uri.scheme in LINK_SCHEMES) {
+            if (uri.host == HOSTED && uri.path?.startsWith("/share/") == true) {
+                openShared(uri.toString())
+            } else if (uri.scheme in LINK_SCHEMES) {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
                 } catch (_: ActivityNotFoundException) {
@@ -344,6 +388,10 @@ class MainActivity : Activity() {
         const val REQUEST_FILES = 1
         const val REQUEST_MICROPHONE = 2
         const val REQUEST_SAVE = 3
+        const val MAX_SHARED_TEXT = 8000
+
+        /** HOSTED_ORIGIN in android/server/pageLinks.mjs. */
+        const val HOSTED = "app.godseyeview.ai"
         val BACKGROUND = Color.rgb(10, 10, 15)
         val LINK_SCHEMES = setOf("https", "http", "mailto", "geo")
         const val CLOSE_SHEET = """(() => {

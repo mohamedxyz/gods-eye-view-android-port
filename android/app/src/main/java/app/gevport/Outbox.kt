@@ -77,10 +77,16 @@ class Outbox(
                     waiting.add(Save(id, message.getString("name"), message.getString("type")))
                     chooseNext()
                 }
+                "share" -> share(message.getString("text"))
             }
         } catch (error: Exception) {
             Log.e(TAG, "Bad message $id", error)
         }
+    }
+
+    private fun share(text: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        if (started) activity.startActivity(Intent.createChooser(send, null))
     }
 
     /** One at a time, and only on screen: Android ignores a screen opened from the background. */

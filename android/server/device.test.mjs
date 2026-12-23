@@ -103,6 +103,27 @@ test('an upload cut short leaves nothing', async () => {
   assert.deepEqual(readdirSync(folder), before);
 });
 
+test('only a hosted share link reaches the share sheet', async () => {
+  const link = 'https://app.godseyeview.ai/share/ARCQ0jsYwuYCILgXKDxR';
+  const post = (body) => request('POST', '/android/share', { body });
+  assert.equal((await post(link)).status, 204);
+  assert.ok(messages().some((m) => m.kind === 'share' && m.text === link));
+  for (const bad of ['https://evil.test/share/a', `${link} more`, 'x'])
+    assert.equal((await post(bad)).status, 400);
+  assert.equal((await post(link + 'a'.repeat(9000))).status, 400);
+});
+
+test('a link that starts the app leads only to our own page', async () => {
+  const open = async (text) =>
+    (await request('GET', `/android/open?${new URLSearchParams({ text })}`))
+      .location;
+  assert.equal(
+    await open('Look: http://localhost:4173/share/ARCQ0jsYwuYC'),
+    '/share/ARCQ0jsYwuYC',
+  );
+  assert.equal(await open('https://evil.test/'), '/');
+});
+
 test('a new server removes what an earlier one left half written', () => {
   const part = path.join(folder, 'old.part');
   writeFileSync(part, 'x');

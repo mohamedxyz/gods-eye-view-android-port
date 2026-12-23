@@ -1,5 +1,5 @@
 /**
- * Hands files from the page to the Android app. Node and the app are
+ * Hands files and links from the page to the Android app. Node and the app are
  * separate processes that share private storage: each request becomes a file in
  * one folder, and the app watches that folder for finished `<id>.json` names.
  */
@@ -8,7 +8,9 @@ import { createWriteStream, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import { HOSTED_ORIGIN, sharedPath } from './pageLinks.mjs';
 
+const MAX_LINK_BYTES = 4096;
 const MAX_NAME = 120;
 
 /** A name safe to suggest: no path, control or text-direction characters. */
@@ -78,9 +80,30 @@ export function createDeviceRoutes({ folder, origin }) {
     }
   }
 
+  async function share(req) {
+    let link = '';
+    for await (const chunk of req.setEncoding('utf8')) {
+      link += chunk;
+      if (link.length > MAX_LINK_BYTES) return false;
+    }
+    if (!link.startsWith(`${HOSTED_ORIGIN}/share/`) || /\s/.test(link))
+      return false;
+    await announce(randomUUID(), { kind: 'share', text: link });
+    return true;
+  }
+
   return async (req, res, next) => {
     const url = new URL(req.url, origin);
-    if (url.pathname !== '/save') return next();
+    if (url.pathname === '/open') {
+      // A link that started the app. The answer only ever leads to our page.
+      res.statusCode = 302;
+      res.setHeader(
+        'Location',
+        sharedPath(url.searchParams.get('text')) ?? '/',
+      );
+      return res.end();
+    }
+    if (!['/save', '/share'].includes(url.pathname)) return next();
     const answer = (status, text = '') => {
       res.statusCode = status;
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
@@ -89,6 +112,8 @@ export function createDeviceRoutes({ folder, origin }) {
     if (req.method !== 'POST') return answer(405);
     if (req.headers.origin !== origin) return answer(403);
     try {
+      if (url.pathname === '/share')
+        return answer((await share(req)) ? 204 : 400);
       await save(req, url.searchParams);
       answer(204);
     } catch (error) {

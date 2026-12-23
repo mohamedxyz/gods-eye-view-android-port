@@ -1,3 +1,4 @@
+import { HOSTED_ORIGIN, pageLinks, sharedPath } from './pageLinks.mjs';
 import { pageSaves } from './pageSaves.mjs';
 
 /**
@@ -41,6 +42,7 @@ export function bootstrapScript(env) {
     `Object.assign(window, ${JSON.stringify(values)});`,
     `(${pageSetup})();`,
     `(${pageSaves})();`,
+    `(${pageLinks})(${sharedPath}, ${JSON.stringify(HOSTED_ORIGIN)});`,
     '',
   ].join('\n');
 }

@@ -2,7 +2,7 @@
  * Entry of the Node process inside the Android app. The app sets GEV_ROOT (the
  * unpacked files, also the working directory), GEV_APP_TOKEN, GEV_APP_PORT and
  * GEV_READY_FILE before Node starts, and GEV_OUTBOX, the folder it watches for
- * files to save.
+ * files to save and links to share.
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -25,6 +25,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A message with a share link in it, sent here from another app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- Not verified (the site is not ours): off on Android 12+ until the user allows it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="app.godseyeview.ai"
+                    android:pathPrefix="/share/"
+                    android:scheme="https" />
+            </intent-filter>
         </activity>
 
         <!-- Its own process: Node starts once per process, and a crash leaves the screen up. -->

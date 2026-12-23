@@ -8,5 +8,6 @@
     <string name="no_downloads">This file cannot be saved from here</string>
     <string name="saved">Saved</string>
     <string name="save_failed">The file could not be saved</string>
+    <string name="no_share_link">No share link found in this text</string>
     <string name="no_app">No app can open this link</string>
 </resources>

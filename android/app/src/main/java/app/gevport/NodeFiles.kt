@@ -17,7 +17,7 @@ class NodeFiles(context: Context) {
     val ready = File(base, "server.ready")
     val log = File(base, "server.log")
 
-    /** Files to save, on their way from the server to the screen. */
+    /** Files to save and links to share, on their way from the server to the screen. */
     val outbox = File(base, "outbox")
     private val marker = File(base, "runtime.id")
 
