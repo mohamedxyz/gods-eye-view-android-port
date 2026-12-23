@@ -201,7 +201,40 @@ try {
   await check('The page loads and the app starts in it', async () => {
     await pageStarted(appPid);
     assert.equal(await pageRequest('/api/setup/status'), 200);
+    // Only for the picture: the imagery comes from an outside service.
+    await until('the imagery', 120, () =>
+      page.evaluate(() => {
+        const { scene } = window.__godsEyeView.viewer;
+        scene.requestRender();
+        return scene.globe.tilesLoaded;
+      }),
+    ).catch((error) => console.log(`  ${error.message}`));
     await screenshot('started');
+  });
+
+  await check('The server fetches live data', async () => {
+    // Separate services: one may be down, not all of them.
+    const feeds = ['/api/cyclones', '/api/launches', '/api/fire-perimeters'];
+    const answers = await Promise.all(
+      feeds.map((url) => pageRequest(url).catch((error) => error.message)),
+    );
+    console.log(
+      `  ${feeds.map((url, i) => `${url} ${answers[i]}`).join(', ')}`,
+    );
+    assert.ok(answers.includes(200), 'no live feed answered');
+  });
+
+  await check('The server decodes wind in its WebAssembly worker', async () => {
+    // It tries again at most once a minute.
+    await until('a wind grid', 200, async () => {
+      const wind = await page.evaluate(async () =>
+        (await fetch('/api/wind', { cache: 'no-store' })).json(),
+      );
+      if (wind.unavailable !== false)
+        throw new Error(JSON.stringify(wind).slice(0, 400));
+      console.log(`  ${wind.model} valid ${wind.cycle.validIso}`);
+      return true;
+    });
   });
 
   await check('Requests without the launch token get 401', async () => {
