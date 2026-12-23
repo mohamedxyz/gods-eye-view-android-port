@@ -1,0 +1,265 @@
+/* ── Phone on its side (body.mobile-shell; src/ui/mobileShell.js) ───────────
+ * A screen about 400px tall has no height to give a bottom tab bar and a
+ * sheet over it. The tab bar stands at the right edge, a sheet opens beside it
+ * at full height, and the map keeps the rest. The dock and the World Timeline
+ * share the bottom row. Everything else is the portrait shell's
+ * (mobile-shell.css), moved clear of the bar.
+ *
+ * The minimum width leaves out an upright phone whose window the keyboard has
+ * shrunk. Loaded after the styles it adjusts.
+ */
+@media (pointer: coarse) and (min-width: 540px) and (max-width: 1000px) and (max-height: 500px) {
+  body.mobile-shell {
+    --mobile-rail-width: calc(64px + env(safe-area-inset-right, 0px));
+    --mobile-side-inset: env(safe-area-inset-left, 0px);
+    /* What the map and its controls have, left of the bar. */
+    --mobile-free-width: calc(
+      100vw - var(--mobile-rail-width) - var(--mobile-side-inset)
+    );
+    /* Under half the screen on common phones, so what the camera follows, in
+       the middle, stays in view beside an open sheet. */
+    --mobile-landscape-sheet: clamp(
+      320px,
+      calc(var(--mobile-free-width) * 0.42),
+      420px
+    );
+    /* No bar along the bottom: only the system's gesture area. */
+    --mobile-tab-space: var(--mobile-bottom-inset);
+    /* The bar keeps to the right in every language. */
+    --mobile-start-clear: var(--mobile-side-inset);
+    --mobile-end-clear: var(--mobile-rail-width);
+  }
+
+  html[dir='rtl'] body.mobile-shell {
+    --mobile-start-clear: var(--mobile-rail-width);
+    --mobile-end-clear: var(--mobile-side-inset);
+  }
+
+  body.mobile-shell.mobile-keyboard-resized {
+    --mobile-rail-width: env(safe-area-inset-right, 0px);
+  }
+
+  /* ── Tab bar ── */
+  body.mobile-shell #mobile-tab-bar {
+    top: 0;
+    left: auto;
+    width: var(--mobile-rail-width);
+    height: auto;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-auto-rows: 72px;
+    align-content: center;
+    padding: var(--mobile-top-inset) env(safe-area-inset-right, 0px)
+      var(--mobile-bottom-inset) 0;
+    border-top: 0;
+    border-left: 1px solid var(--glass-border);
+  }
+
+  body.mobile-shell[data-mobile-sheet] #mobile-sheet-backdrop:not([hidden]) {
+    inset: 0 var(--mobile-rail-width) 0 0;
+  }
+
+  /* ── Sheets: a column beside the bar ── */
+  body.mobile-shell[data-mobile-sheet='layers'] #left-panel-stack,
+  body.mobile-shell[data-mobile-sheet='context'] #right-context-rail,
+  body.mobile-shell[data-mobile-sheet='more'] #left-panel-stack {
+    top: 0;
+    right: var(--mobile-rail-width);
+    bottom: 0;
+    left: auto;
+    width: var(--mobile-landscape-sheet);
+    height: auto;
+    max-height: none;
+    padding: calc(var(--mobile-top-inset) + 8px) 8px
+      calc(var(--mobile-bottom-inset) + 8px);
+    border-width: 0 0 0 1px;
+    border-radius: 18px 0 0 18px;
+  }
+
+  /* A few rows of layers show at once, with Tools just under them. */
+  body.mobile-shell[data-mobile-sheet='layers']
+    #left-panel-stack
+    > #data-panel:not(.collapsed) {
+    min-height: calc(100dvh - 64px);
+  }
+
+  /* ── Top row ── */
+  body.mobile-shell #title-bar {
+    inset-inline-start: calc(14px + var(--mobile-start-clear));
+  }
+
+  body.mobile-shell :is(#top-center-actions, #corner-actions) {
+    inset-inline-end: calc(12px + var(--mobile-end-clear));
+  }
+
+  body.mobile-shell #intel-hud .hud-bottom-left {
+    left: calc(16px + var(--mobile-side-inset));
+  }
+
+  body.mobile-shell:not(.cockpit-mode) #view-switcher {
+    right: calc(12px + var(--mobile-rail-width));
+  }
+
+  body.mobile-shell .context-corner {
+    inset-inline-end: calc(0.5rem + var(--mobile-end-clear));
+  }
+
+  /* ── Bottom row: the dock, then the timeline when it shows ── */
+  body.mobile-shell:is(.has-world-timeline *, #world-timeline) {
+    --world-timeline-lift: 0px;
+  }
+
+  body.mobile-shell:not(.cockpit-mode):not(.scene-playback-mode):not(
+      .ui-clean-view
+    ):not(.recording-mode):where(.has-omnibar.dock-has-voice *) {
+    --omnibar-dock-width: min(460px, calc(var(--mobile-free-width) - 24px));
+    --mobile-dock-centre: calc(
+      var(--mobile-side-inset) + var(--mobile-free-width) / 2
+    );
+
+    :is(#command-dock, #gev-omnibar) {
+      left: var(--mobile-dock-centre);
+    }
+
+    &:where(.has-world-timeline *):not(.mobile-keyboard-open) {
+      --omnibar-dock-width: calc((var(--mobile-free-width) - 32px) / 2);
+      --mobile-dock-centre: calc(
+        var(--mobile-side-inset) + 12px + var(--omnibar-dock-width) / 2
+      );
+    }
+  }
+
+  /* The credits are above the dock while a keyboard is up: no line under it.
+     What is left for chat keeps its field in view. */
+  body.mobile-shell.mobile-keyboard-open:not(.cockpit-mode):not(
+      .scene-playback-mode
+    ):not(.ui-clean-view):not(.recording-mode):where(
+      .has-omnibar.dock-has-voice *
+    ) {
+    --omnibar-dock-bottom: 8px;
+
+    /* About 110px stays for results: the matches come before landmark chips. */
+    #gev-omnibar .omnibar-strip {
+      display: none;
+    }
+    #gev-chat-panel:not([data-minimized]) #gev-chat-form {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      background: rgb(7, 22, 31);
+    }
+  }
+
+  body.mobile-shell #world-timeline {
+    bottom: calc(var(--mobile-tab-space) + 39px);
+    left: calc(
+      var(--mobile-side-inset) + 20px + (var(--mobile-free-width) - 32px) * 0.75
+    );
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: calc((var(--mobile-free-width) - 32px) / 2);
+    height: 42px;
+  }
+
+  body.mobile-shell #world-timeline::after {
+    content: none;
+  }
+
+  body.mobile-shell #world-timeline .world-timeline-time {
+    --inset: 0px;
+  }
+
+  /* The dock takes the row above a keyboard; an open sheet covers it. */
+  body.mobile-shell:is(.mobile-keyboard-open, [data-mobile-sheet])
+    #world-timeline {
+    visibility: hidden;
+  }
+
+  /* ── Credits: the bottom line, beside an open sheet rather than over it ── */
+  body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
+    #cesium-credits {
+    left: calc(10px + var(--mobile-side-inset));
+    width: calc((var(--mobile-free-width) - 20px) / 0.8) !important;
+  }
+
+  body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
+    #gev-credits {
+    left: calc(12px + var(--mobile-side-inset));
+    max-width: calc(var(--mobile-free-width) - 24px) !important;
+  }
+
+  body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
+      .cockpit-mode
+    ):not(.ui-clean-view)
+    #cesium-credits {
+    bottom: calc(var(--mobile-tab-space) + 6px) !important;
+    width: calc(
+      (var(--mobile-free-width) - var(--mobile-landscape-sheet) - 20px) / 0.8
+    ) !important;
+  }
+
+  body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
+      .cockpit-mode
+    ):not(.ui-clean-view)
+    #gev-credits {
+    bottom: calc(var(--mobile-tab-space) + 6px) !important;
+    max-width: calc(
+      var(--mobile-free-width) - var(--mobile-landscape-sheet) - 24px
+    ) !important;
+  }
+
+  body.mobile-shell[data-mobile-sheet] #gev-credits .gev-credits-suppliers {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  /* ── First run: the card may cover the dock, which has no room above it ── */
+  body.mobile-shell #first-run-launcher {
+    top: auto;
+    bottom: calc(var(--mobile-bottom-inset) + 10px);
+    left: calc(var(--mobile-side-inset) + var(--mobile-free-width) / 2);
+    width: min(43rem, calc(var(--mobile-free-width) - 124px));
+    max-height: calc(100dvh - var(--mobile-bottom-inset) - 20px);
+    transform: translate(-50%, 0.8rem) scale(0.985);
+  }
+
+  body.mobile-shell #first-run-launcher.visible {
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  /* ── What floats over the map ── */
+  body.mobile-shell :is(#global-loading-status, #toast) {
+    left: calc(var(--mobile-side-inset) + var(--mobile-free-width) / 2);
+    max-width: calc(var(--mobile-free-width) - 24px);
+  }
+
+  body.mobile-shell[data-mobile-sheet] :is(#global-loading-status, #toast) {
+    left: calc(
+      var(--mobile-side-inset) +
+        (var(--mobile-free-width) - var(--mobile-landscape-sheet)) / 2
+    );
+    max-width: calc(
+      var(--mobile-free-width) - var(--mobile-landscape-sheet) - 24px
+    );
+  }
+
+  body.mobile-shell #gev-stories .gs-pop {
+    top: auto !important; /* its inline top would run it off a short screen */
+    right: calc(12px + var(--mobile-rail-width));
+    bottom: calc(var(--mobile-bottom-inset) + 10px);
+    left: auto;
+    width: 300px;
+  }
+
+  body.mobile-shell #gev-stories .gs-pop::before {
+    content: none;
+  }
+
+  /* A sheet covers the corner the Stories button is in, and a keyboard leaves
+     that height to the dock. */
+  body.mobile-shell:is([data-mobile-sheet], .mobile-keyboard-open)
+    #gev-stories
+    :is(.gs-entry, .gs-pop) {
+    visibility: hidden;
+  }
+}

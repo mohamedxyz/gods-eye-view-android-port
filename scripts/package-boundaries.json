@@ -1196,6 +1196,7 @@
     "modules": [
       "src/panelStackLayout.js",
       "src/ui/leftPanelRail.js",
+      "src/ui/mobileSheets.js",
       "src/ui/panelAccordion.js",
       "src/ui/panelMeasurement.js",
       "src/ui/panelRailGeometry.js",
@@ -1744,6 +1745,7 @@
       "src/ui/contextTime.js",
       "src/ui/dataAge.js",
       "src/ui/layerNames.js",
+      "src/ui/mobileSheets.js",
       "src/ui/panelRailGeometry.js",
       "src/ui/rail/panelContent.js",
       "src/ui/styleOrder.js",
@@ -8642,6 +8644,7 @@
       "src/panelStackLayout.js",
       "src/ui/i18n.js",
       "src/ui/leftPanelRail.js",
+      "src/ui/mobileSheets.js",
       "src/ui/panelAccordion.js",
       "src/ui/panelChrome.js",
       "src/ui/panelDisclosure.js",

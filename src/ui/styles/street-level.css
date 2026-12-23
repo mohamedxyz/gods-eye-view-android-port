@@ -440,7 +440,7 @@
 /* ── Phones ──────────────────────────────────────────────────────────────── */
 /* The Context sheet is short on a phone: the photo keeps to a band that
    leaves its card's name and buttons in view. */
-@media (max-width: 720px) {
+@media (max-width: 720px), (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   .sl-viewer {
     aspect-ratio: auto;
     height: clamp(140px, 32vh, 260px);

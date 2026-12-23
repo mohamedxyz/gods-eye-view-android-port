@@ -317,7 +317,7 @@ body.cockpit-mode #world-timeline {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   #world-timeline {
     bottom: 8px;
   }

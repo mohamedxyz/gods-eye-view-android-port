@@ -396,7 +396,8 @@
 }
 /* With a sensor's swath and step the strip is longer: it may wrap on a
    narrow screen rather than run off it. */
-@media (max-width: 720px) {
+@media (max-width: 720px),
+  (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   .cockpit-orbital-optics {
     flex-wrap: wrap;
     justify-content: center;

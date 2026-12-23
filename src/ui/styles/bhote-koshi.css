@@ -698,7 +698,7 @@ html:not([lang='en']) .bhote-event-actions button {
   outline-offset: 4px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   #bhote-koshi-event-panel {
     right: 12px;
     bottom: 88px;

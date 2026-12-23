@@ -4,11 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PHONE_LANDSCAPE_MEDIA_QUERY } from '../mobileSheets.js';
+
+const COMPACT_COCKPIT = `(max-width: 760px), ${PHONE_LANDSCAPE_MEDIA_QUERY}`;
 
 const css = readFileSync(
   new URL('./cockpitBridge.css', import.meta.url),
   'utf8',
-);
+).replace(/\),\s*\(/g, '), (');
 
 /** The declarations of the first rule whose selector ends with `selector`. */
 function declarations(source, selector) {
@@ -63,7 +66,7 @@ test('a short wide window keeps the Previous and Next row at physical left', () 
   );
   assert.doesNotMatch(compact, /\bright:|left:\s*auto/);
   assert.match(
-    declarations(mediaBlock('(max-width: 760px)'), selector),
+    declarations(mediaBlock(COMPACT_COCKPIT), selector),
     /right:\s*var\(--cockpit-bridge-edge\)/,
   );
 });

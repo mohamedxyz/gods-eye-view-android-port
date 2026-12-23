@@ -821,7 +821,7 @@ body.gev-imagery-box .cesium-widget canvas {
   outline-offset: 4px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   #context-lists #recent-imagery-panel-body {
     max-height: 48vh;
   }

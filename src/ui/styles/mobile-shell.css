@@ -1,6 +1,7 @@
-/* ── Phone shell (≤720px, body.mobile-shell; src/ui/mobileShell.js) ─────────
+/* ── Phone shell (body.mobile-shell; src/ui/mobileShell.js) ────────────────
  * The globe is full screen. A bottom tab bar opens one sheet; the sheet shows
  * the panels of that tab from the rails or dock, everything else stays hidden.
+ * phone-landscape.css rearranges it for a phone on its side.
  */
 :root {
   --mobile-tab-height: 58px;

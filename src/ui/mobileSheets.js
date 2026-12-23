@@ -2,6 +2,19 @@ export const MOBILE_SHELL_CLASS = 'mobile-shell';
 export const MOBILE_SHEET_ATTR = 'data-mobile-sheet';
 
 /**
+ * A phone on its side: a finger-only screen no taller than a phone is wide.
+ * The width cap leaves out a tablet whose window the keyboard has shrunk.
+ */
+export const PHONE_LANDSCAPE_MEDIA_QUERY =
+  '(pointer: coarse) and (max-width: 1000px) and (max-height: 500px)';
+
+/**
+ * When the page takes the phone layout. The stylesheets repeat it, since a
+ * media query cannot read a variable (phoneLandscape.test.mjs compares them).
+ */
+export const MOBILE_SHELL_MEDIA_QUERY = `(max-width: 720px), ${PHONE_LANDSCAPE_MEDIA_QUERY}`;
+
+/**
  * Panels each sheet expands. A sheet also shows its rail's other panels
  * collapsed (Scenes under Layers), per styles/mobile-shell.css.
  */
