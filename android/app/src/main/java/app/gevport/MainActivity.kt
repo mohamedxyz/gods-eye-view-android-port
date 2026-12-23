@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private var quickFailures = 0
     private var chosenFiles: ValueCallback<Array<Uri>>? = null
     private var microphone: PermissionRequest? = null
+    private var backTimeout: Runnable? = null
 
     /** Text with a share link that arrived before the page could open it. */
     private var sharedText: String? = null
@@ -339,13 +340,26 @@ class MainActivity : Activity() {
         chosenFiles = null
     }
 
-    /** Back closes the open phone sheet, else leaves the app running behind. */
+    /** Back closes the top open surface (android/server/pageBack.mjs), else leaves the app running behind. */
     private fun goBack() {
         val view = web ?: return leave()
-        view.evaluateJavascript(CLOSE_SHEET) { closed -> if (closed != "true") leave() }
+        // Pressed again before the page answered, or no answer: leave, never trap the user.
+        if (backTimeout != null) return leave()
+        val timeout = Runnable { leave() }
+        backTimeout = timeout
+        main.postDelayed(timeout, BACK_TIMEOUT_MS)
+        view.evaluateJavascript("window.__gevAndroid?.back() === true") { closed ->
+            if (backTimeout === timeout && closed != "true") leave() else if (backTimeout === timeout) endBack()
+        }
+    }
+
+    private fun endBack() {
+        backTimeout?.let(main::removeCallbacks)
+        backTimeout = null
     }
 
     private fun leave() {
+        endBack()
         moveTaskToBack(true)
     }
 
@@ -371,6 +385,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         stop()
+        endBack()
         outbox.close()
         web?.destroy()
         web = null
@@ -388,17 +403,12 @@ class MainActivity : Activity() {
         const val REQUEST_FILES = 1
         const val REQUEST_MICROPHONE = 2
         const val REQUEST_SAVE = 3
+        const val BACK_TIMEOUT_MS = 1500L
         const val MAX_SHARED_TEXT = 8000
 
         /** HOSTED_ORIGIN in android/server/pageLinks.mjs. */
         const val HOSTED = "app.godseyeview.ai"
         val BACKGROUND = Color.rgb(10, 10, 15)
         val LINK_SCHEMES = setOf("https", "http", "mailto", "geo")
-        const val CLOSE_SHEET = """(() => {
-            if (!document.body.hasAttribute('data-mobile-sheet')) return false;
-            document.dispatchEvent(new KeyboardEvent('keydown',
-                { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
-            return !document.body.hasAttribute('data-mobile-sheet');
-        })()"""
     }
 }

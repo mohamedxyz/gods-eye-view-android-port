@@ -40,6 +40,8 @@ Android 8 or later. Add `-PgevAbis=x86_64` for an emulator.
   nobody else can open this phone's address. Shared Stories links still carry
   the phone's address. To open a link here, share the message to the app or
   paste the link into search.
+- Back closes the top open surface, listed in `server/pageBack.mjs`, and then
+  leaves the app. A surface that does not close is passed by.
 - Server log: `adb logcat -s gev-node`, or the screen shown when a start fails.
 
 Tests: `node --test android/server/*.test.mjs` (also part of `npm test`).

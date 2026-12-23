@@ -1,3 +1,4 @@
+import { pageBack } from './pageBack.mjs';
 import { HOSTED_ORIGIN, pageLinks, sharedPath } from './pageLinks.mjs';
 import { pageSaves } from './pageSaves.mjs';
 
@@ -43,6 +44,7 @@ export function bootstrapScript(env) {
     `(${pageSetup})();`,
     `(${pageSaves})();`,
     `(${pageLinks})(${sharedPath}, ${JSON.stringify(HOSTED_ORIGIN)});`,
+    `(${pageBack})();`,
     '',
   ].join('\n');
 }
