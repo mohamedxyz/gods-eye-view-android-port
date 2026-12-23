@@ -34,6 +34,8 @@ Android 8 or later. Add `-PgevAbis=x86_64` for an emulator.
   made at each start, because other apps can reach the port.
 - API keys are entered in the app and stay in its private storage. The build
   ignores this checkout's `.env`.
+- Saving a file: the page posts it to the server, which writes it to private
+  storage; the app then opens Android's "Save as" screen and copies it there.
 - Server log: `adb logcat -s gev-node`, or the screen shown when a start fails.
 
 Tests: `node --test android/server/*.test.mjs` (also part of `npm test`).

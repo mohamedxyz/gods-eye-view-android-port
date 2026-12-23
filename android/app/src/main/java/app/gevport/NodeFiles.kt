@@ -16,6 +16,9 @@ class NodeFiles(context: Context) {
     /** Holds the launch token once the server listens. */
     val ready = File(base, "server.ready")
     val log = File(base, "server.log")
+
+    /** Files to save, on their way from the server to the screen. */
+    val outbox = File(base, "outbox")
     private val marker = File(base, "runtime.id")
 
     /** Unpacks the payload if this version's is not there. The marker is written last. */

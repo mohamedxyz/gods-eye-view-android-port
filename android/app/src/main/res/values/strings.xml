@@ -5,6 +5,8 @@
     <string name="failed">The local server did not start.</string>
     <string name="retry">Try again</string>
     <string name="copy_log">Copy log</string>
-    <string name="no_downloads">Saving files is not supported yet</string>
+    <string name="no_downloads">This file cannot be saved from here</string>
+    <string name="saved">Saved</string>
+    <string name="save_failed">The file could not be saved</string>
     <string name="no_app">No app can open this link</string>
 </resources>

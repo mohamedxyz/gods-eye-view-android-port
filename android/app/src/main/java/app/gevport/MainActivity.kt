@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var files: NodeFiles
     private lateinit var frame: FrameLayout
+    private lateinit var outbox: Outbox
     private var web: WebView? = null
     private var bound = false
     private var waitingSince = 0L
@@ -81,6 +82,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         files = NodeFiles(this)
+        outbox = Outbox(this, files.outbox, REQUEST_SAVE, savedInstanceState)
         frame = FrameLayout(this).apply { setBackgroundColor(BACKGROUND) }
         setContentView(frame)
         if (Build.VERSION.SDK_INT >= 30) keepClearOfSystemBars()
@@ -281,6 +283,7 @@ class MainActivity : Activity() {
 
     @Deprecated("The replacement needs AndroidX")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        if (code == REQUEST_SAVE) return outbox.onPlaceChosen(data?.data.takeIf { result == RESULT_OK })
         if (code != REQUEST_FILES) return
         val several = data?.clipData
         val uris = when {
@@ -307,16 +310,24 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        outbox.onStart()
         web?.onResume()
     }
 
     override fun onStop() {
+        outbox.onStop()
         web?.onPause()
         super.onStop()
     }
 
+    override fun onSaveInstanceState(state: Bundle) {
+        super.onSaveInstanceState(state)
+        outbox.save(state)
+    }
+
     override fun onDestroy() {
         stop()
+        outbox.close()
         web?.destroy()
         web = null
         super.onDestroy()
@@ -332,6 +343,7 @@ class MainActivity : Activity() {
         const val MAX_QUICK_FAILURES = 3
         const val REQUEST_FILES = 1
         const val REQUEST_MICROPHONE = 2
+        const val REQUEST_SAVE = 3
         val BACKGROUND = Color.rgb(10, 10, 15)
         val LINK_SCHEMES = setOf("https", "http", "mailto", "geo")
         const val CLOSE_SHEET = """(() => {

@@ -35,6 +35,7 @@ class NodeService : Service() {
                 "GEV_APP_TOKEN" to token,
                 "GEV_APP_PORT" to PORT.toString(),
                 "GEV_READY_FILE" to files.ready.path,
+                "GEV_OUTBOX" to files.outbox.path,
                 "HOME" to files.root.path,
                 "TMPDIR" to temp.path,
                 "NODE_COMPILE_CACHE" to File(temp, "compile").path,
