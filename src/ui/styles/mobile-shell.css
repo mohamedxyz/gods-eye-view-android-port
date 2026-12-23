@@ -198,7 +198,19 @@ body.mobile-shell[data-mobile-sheet='layers']
 body.mobile-shell[data-mobile-sheet='layers']
   #left-panel-stack
   > #data-panel:not(.collapsed) {
+  display: flex;
+  flex-direction: column;
   min-height: 240px;
+}
+/* The sheet has a maximum height, not a height, so a percentage of the panel's
+   resolves to auto: the frame, and the list in it, shrink as flex items. */
+body.mobile-shell[data-mobile-sheet='layers']
+  #left-panel-stack
+  > #data-panel:not(.collapsed)
+  > .data-panel-inner {
+  flex: 0 1 auto;
+  min-height: 0;
+  height: auto;
 }
 
 /* ── Dock: [mic] [Omnibar] [chat] above the World Timeline ─────────────

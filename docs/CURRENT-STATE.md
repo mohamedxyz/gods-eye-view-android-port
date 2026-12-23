@@ -5989,7 +5989,8 @@ vertical scrolling, horizontal gestures, controls and multitouch stay native;
 a cancelled gesture or a sheet/viewport change cannot dismiss another sheet. Panels
 are not moved in the DOM: `styles/mobile-shell.css` presents the rails as the
 sheet. In the Layers sheet, Tools and Authoring keep their own height and the
-sheet scrolls; Data Layers gives way to them, down to 240px.
+sheet scrolls; Data Layers gives way to them, down to 240px, and its list
+scrolls inside its frame.
 
 Search is the desktop dock, `[mic] [Omnibar] [chat]`, at the bottom directly
 above the World Timeline and the tab bar (`styles/omnibar-dock.css` for both,
