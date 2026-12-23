@@ -24,6 +24,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -53,6 +54,10 @@ class MainActivity : Activity() {
     private var chosenFiles: ValueCallback<Array<Uri>>? = null
     private var microphone: PermissionRequest? = null
     private var backTimeout: Runnable? = null
+
+    /** A video or photo the page shows full screen, above the page. */
+    private var fullscreen: View? = null
+    private var fullscreenEnded: WebChromeClient.CustomViewCallback? = null
 
     /** Text with a share link that arrived before the page could open it. */
     private var sharedText: String? = null
@@ -125,6 +130,7 @@ class MainActivity : Activity() {
     }
 
     private fun show(view: View) {
+        leaveFullscreen()
         web?.let {
             frame.removeView(it)
             it.destroy()
@@ -274,7 +280,48 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun leaveFullscreen() {
+        val view = fullscreen ?: return
+        val ended = fullscreenEnded
+        fullscreen = null
+        fullscreenEnded = null
+        frame.removeView(view)
+        hideSystemBars(false)
+        ended?.onCustomViewHidden()
+    }
+
+    private fun hideSystemBars(hidden: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val bars = WindowInsets.Type.systemBars()
+            window.insetsController?.apply {
+                systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                if (hidden) hide(bars) else show(bars)
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (!hidden) {
+                View.SYSTEM_UI_FLAG_VISIBLE
+            } else {
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            }
+        }
+    }
+
     private inner class Chrome : WebChromeClient() {
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            if (fullscreen != null) return callback.onCustomViewHidden()
+            fullscreen = view
+            fullscreenEnded = callback
+            view.setBackgroundColor(Color.BLACK)
+            view.keepScreenOn = true
+            frame.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            hideSystemBars(true)
+        }
+
+        override fun onHideCustomView() = leaveFullscreen()
+
         override fun onPermissionRequest(request: PermissionRequest) {
             val audio = PermissionRequest.RESOURCE_AUDIO_CAPTURE
             if (!isOwn(request.origin) || audio !in request.resources) return request.deny()
@@ -342,6 +389,7 @@ class MainActivity : Activity() {
 
     /** Back closes the top open surface (android/server/pageBack.mjs), else leaves the app running behind. */
     private fun goBack() {
+        if (fullscreen != null) return leaveFullscreen()
         val view = web ?: return leave()
         // Pressed again before the page answered, or no answer: leave, never trap the user.
         if (backTimeout != null) return leave()
