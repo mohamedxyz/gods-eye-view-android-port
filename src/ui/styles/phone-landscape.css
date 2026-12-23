@@ -151,7 +151,7 @@
   }
 
   body.mobile-shell #world-timeline {
-    bottom: calc(var(--mobile-tab-space) + 39px);
+    bottom: calc(var(--mobile-tab-space) + 51px);
     left: calc(
       var(--mobile-side-inset) + 20px + (var(--mobile-free-width) - 32px) * 0.75
     );

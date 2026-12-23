@@ -625,8 +625,9 @@
   content: '';
   position: absolute;
   top: 50%;
-  right: 0;
-  left: 0;
+  inset-inline-end: 0;
+  width: 100%;
+  min-width: 44px;
   height: 44px;
   transform: translateY(-50%);
 }
