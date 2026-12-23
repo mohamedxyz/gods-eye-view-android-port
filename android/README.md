@@ -27,6 +27,7 @@ Android 8 or later. Add `-PgevAbis=x86_64` for an emulator.
 | `app/`     | Kotlin app, and the C++ that starts Node in the `:node` process |
 | `server/`  | Server entry without Vite, launch token, page bootstrap script  |
 | `payload/` | Builds what the app unpacks on first launch                     |
+| `ci/`      | Smoke test that starts the app on a phone or emulator           |
 
 - Node.js is the community build `fogtape/nodejs-mobile` 24.22.1-0, pinned by
   hash in `app/build.gradle.kts`. Build it from source before distributing.
@@ -37,3 +38,7 @@ Android 8 or later. Add `-PgevAbis=x86_64` for an emulator.
 - Server log: `adb logcat -s gev-node`, or the screen shown when a start fails.
 
 Tests: `node --test android/server/*.test.mjs` (also part of `npm test`).
+
+On a connected device or emulator: `node android/ci/smoke.mjs --apk <apk>`. It
+needs `adb`, keeps the app's data and writes logcat and screenshots to
+`android/build/smoke/`. `.github/workflows/android.yml` runs it on an emulator.
