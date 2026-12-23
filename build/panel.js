@@ -6,6 +6,8 @@
  * PANEL_BASE next to the app.
  */
 
+import { googleFontsPlugin } from './fonts.js';
+
 // The panel loads these paths (src/tools/globePanel.js); a test keeps the
 // two in step.
 export const PANEL_BASE = '/panel/';
@@ -18,6 +20,7 @@ export function panelBuildConfig(config) {
   return {
     ...config,
     base: PANEL_BASE,
+    plugins: [...(config.plugins ?? []), googleFontsPlugin()],
     build: {
       ...config.build,
       outDir: PANEL_OUT_DIR,

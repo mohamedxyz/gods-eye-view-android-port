@@ -173,7 +173,8 @@ body.recording-mode #gev-credits {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px),
+  (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   #command-dock {
     bottom: calc(8px + var(--world-timeline-lift, 0px));
   }

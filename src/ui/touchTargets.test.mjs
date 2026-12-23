@@ -80,6 +80,49 @@ test('every compact desktop control answers a 24px press on a touch screen', () 
   assert.deepEqual(short, []);
 });
 
+test('drawer buttons, switches and layer chips answer a 44px press', () => {
+  const rule = (selector) =>
+    rules
+      .filter(({ selectors }) => selectors.includes(selector))
+      .map(({ declarations }) => declarations)
+      .join('');
+  for (const selector of [
+    '.ui-panel__head button::after',
+    '.pp-header-row button::after',
+    '.data-toggle-right .data-toggle-btn::after',
+    '.data-toggle-right .data-auto-chip::before',
+  ])
+    assert.match(rule(selector), /[^-]height:\s*44px;/, selector);
+
+  // Chips wrap: a chip and the gap to the next row make up one press area.
+  const px = (declarations, name) =>
+    Number(new RegExp(`${name}:\\s*(-?\\d+)px`).exec(declarations)?.[1]);
+  const chip = '.data-toggle-controls .data-toggle-chip';
+  const pitch =
+    px(rule(chip), 'min-height') + px(rule('.data-toggle-controls'), 'row-gap');
+  assert.equal(pitch, 44);
+  // The inset counts from inside the chip's 1px border.
+  assert.equal(
+    px(rule(chip), 'min-height') - 2 - 2 * px(rule(`${chip}::after`), 'inset'),
+    44,
+  );
+});
+
+test("the phone's attribution link fills a 44px band clear of the dock", () => {
+  const band = Number(
+    /--omnibar-dock-bottom:\s*calc\(var\(--mobile-tab-space\) \+ (\d+)px\)/.exec(
+      css,
+    )[1],
+  );
+  assert.equal(band, 44);
+  const inset =
+    /body\.mobile-shell #gev-credits \.gev-credits-expand::after\s*\{[^}]*inset:\s*-(\d+)px -\d+px -(\d+)px/.exec(
+      css,
+    );
+  // The link itself is one 15.7px line.
+  assert.ok(Number(inset[1]) + Number(inset[2]) + 15.6 >= 44);
+});
+
 test('touch text fields use at least 16px and compact fields can grow', () => {
   const fieldRule = rules.find(({ declarations }) =>
     /font-size:\s*max\(16px,\s*1em\)\s*!important;/.test(declarations),

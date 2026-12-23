@@ -313,7 +313,8 @@ body.cockpit-bridge #view-switcher button {
 }
 
 /* On a narrow window the briefing spans the bottom, so the row moves right. */
-@media (max-width: 760px) {
+@media (max-width: 760px),
+  (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   #cockpit-hud[data-subject='vessel'] .cockpit-radar-console {
     right: var(--cockpit-bridge-edge);
     left: auto;

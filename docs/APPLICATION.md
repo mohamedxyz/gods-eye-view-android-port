@@ -520,8 +520,8 @@ the last; a worded member (labels, entry face, look) that throws keeps its
 last good words. The entry face is what the subject's card in Context shows
 on its lead button while entry would ride that item (`src/ui/rideFace.js`).
 An entry face's `icon` is a Material Symbols name whose glyph
-the application's page must load (GEV's own `index.html` loads a subset, its
-`icon_names`); a glyph the page does not load renders as its name.
+the application's page must load (GEV's own bundles a subset, `ICON_NAMES` in
+`build/fonts.js`); a glyph the page does not load renders as its name.
 
 ```js
 import { getLocale, onLocaleChange } from 'gods-eye-view/i18n';

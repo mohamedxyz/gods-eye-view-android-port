@@ -3,7 +3,7 @@
 The project depends on third-party npm packages whose own licenses apply. This
 file records the packages added for the browser-local SDR feature, the
 Street Level viewer, the Data Library's GeoParquet reader, the GNSS Integrity
-layer's hexagon grid, Recent Imagery's Sentinel-2 reader, workflow buffers and projected Shapefile import; the complete resolved dependency inventory remains in
+layer's hexagon grid, Recent Imagery's Sentinel-2 reader, workflow buffers and projected Shapefile import, and the fonts it bundles; the complete resolved dependency inventory remains in
 `package-lock.json`.
 
 ## Web RTL-SDR
@@ -164,3 +164,17 @@ Copyright (c) 2012, Mike Adair, Richard Greenwood, Didier Richard, Stephen Irons
  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
  DEALINGS IN THE SOFTWARE._
 ```
+
+## Bundled fonts
+
+The files in `src/ui/fonts/` come from Google Fonts (`npm run fonts`), as the
+WOFF2 subsets it serves, unmodified. The licence texts ship with the built app
+under `/licenses/fonts/`.
+
+| Font | Copyright | Licence |
+| --- | --- | --- |
+| [Inter](https://github.com/rsms/inter) | 2020 The Inter Project Authors | [SIL Open Font License 1.1](public/licenses/fonts/Inter-OFL.txt) |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | 2020 The JetBrains Mono Project Authors | [SIL Open Font License 1.1](public/licenses/fonts/JetBrainsMono-OFL.txt) |
+| [Noto Sans Arabic](https://github.com/notofonts/arabic) | 2022 The Noto Project Authors | [SIL Open Font License 1.1](public/licenses/fonts/NotoSansArabic-OFL.txt) |
+| [Noto Sans Hebrew](https://github.com/notofonts/hebrew) | 2022 The Noto Project Authors | [SIL Open Font License 1.1](public/licenses/fonts/NotoSansHebrew-OFL.txt) |
+| [Material Symbols Outlined](https://github.com/google/material-design-icons), cut to the app's icons | Google LLC | [Apache License 2.0](public/licenses/fonts/MaterialSymbols-Apache-2.0.txt) |

@@ -1,6 +1,7 @@
-/* ── Phone shell (≤720px, body.mobile-shell; src/ui/mobileShell.js) ─────────
+/* ── Phone shell (body.mobile-shell; src/ui/mobileShell.js) ────────────────
  * The globe is full screen. A bottom tab bar opens one sheet; the sheet shows
  * the panels of that tab from the rails or dock, everything else stays hidden.
+ * phone-landscape.css rearranges it for a phone on its side.
  */
 :root {
   --mobile-tab-height: 58px;
@@ -197,7 +198,19 @@ body.mobile-shell[data-mobile-sheet='layers']
 body.mobile-shell[data-mobile-sheet='layers']
   #left-panel-stack
   > #data-panel:not(.collapsed) {
+  display: flex;
+  flex-direction: column;
   min-height: 240px;
+}
+/* The sheet has a maximum height, not a height, so a percentage of the panel's
+   resolves to auto: the frame, and the list in it, shrink as flex items. */
+body.mobile-shell[data-mobile-sheet='layers']
+  #left-panel-stack
+  > #data-panel:not(.collapsed)
+  > .data-panel-inner {
+  flex: 0 1 auto;
+  min-height: 0;
+  height: auto;
 }
 
 /* ── Dock: [mic] [Omnibar] [chat] above the World Timeline ─────────────
@@ -212,7 +225,7 @@ body.mobile-shell:not(.cockpit-mode):not(.scene-playback-mode):not(
     100vw - 24px - env(safe-area-inset-left, 0px) -
       env(safe-area-inset-right, 0px)
   );
-  --omnibar-dock-bottom: calc(var(--mobile-tab-space) + 32px);
+  --omnibar-dock-bottom: calc(var(--mobile-tab-space) + 44px);
   --omnibar-dock-raised: max(
     calc(var(--omnibar-dock-bottom) + var(--world-timeline-lift, 0px)),
     calc(var(--mobile-keyboard-inset, 0px) + 8px)
@@ -264,7 +277,7 @@ body.mobile-shell:not(.cockpit-mode):not(.scene-playback-mode):not(
 
 /* ── Credits and corner chips clear the tab bar ────────────────────────── */
 /* While the tab bar shows, the unified attribution strip (#gev-credits) sits
-   in a dedicated 32px footer band beneath the Omnibar dock so it reads as a
+   in a dedicated 44px footer band beneath the Omnibar dock so it reads as a
    grounded footer, avoids #view-switcher, and stays out of map-pan/thumb reach.
    Desktop placements (including Minimal HUD's :has() variant) outrank any phone
    selector, so the offset must win. Clean view keeps its own corner. */
@@ -272,7 +285,7 @@ body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
   #cesium-credits {
   right: auto;
   bottom: calc(
-    var(--mobile-tab-space) + 96px + var(--world-timeline-lift, 0px)
+    var(--mobile-tab-space) + 108px + var(--world-timeline-lift, 0px)
   ) !important;
   left: 10px;
   /* With the base rule's nowrap the credits run off the right edge, and a
@@ -291,7 +304,7 @@ body.mobile-shell:not(.recording-mode):not(.cockpit-mode):not(.ui-clean-view)
   #gev-credits {
   right: auto;
   bottom: calc(
-    var(--mobile-tab-space) + 6px + var(--world-timeline-lift, 0px)
+    var(--mobile-tab-space) + 14px + var(--world-timeline-lift, 0px)
   ) !important;
   left: 12px;
   width: auto !important;
@@ -316,7 +329,7 @@ body.mobile-shell:not([data-mobile-sheet]):not(.mobile-keyboard-open):not(
   right: 0;
   bottom: calc(var(--mobile-tab-space) + var(--world-timeline-lift, 0px));
   left: 0;
-  height: 36px;
+  height: 48px;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
@@ -341,13 +354,21 @@ body.mobile-shell #gev-credits .gev-credits-expand {
   border-bottom-color: rgba(255, 255, 255, 0.52);
 }
 
-/* Fill the 32px footer band for intentional taps on Sources without bleeding
-   into the Omnibar above (10px top clear space), the tab bar below (6px), or
-   the supplier text beside it. */
+/* Fill the 44px footer band for intentional taps on Sources without bleeding
+   into the Omnibar above, the tab bar or timeline below, or the supplier text
+   beside it. */
 body.mobile-shell #gev-credits .gev-credits-expand::after {
   content: '';
   position: absolute;
-  inset: -10px -10px -6px -4px;
+  inset: -15px -10px -14px -4px;
+}
+
+/* Over an open sheet or a raised dock the line sits 6px above it, with the map
+   over it: the 44px reach upward. */
+body.mobile-shell:is([data-mobile-sheet], .mobile-keyboard-open)
+  #gev-credits
+  .gev-credits-expand::after {
+  inset-block: -23px -6px;
 }
 
 /* When the software keyboard raises the Omnibar, there is no footer band below
@@ -383,7 +404,7 @@ body.mobile-shell[data-mobile-sheet]:not(.recording-mode):not(
 body.mobile-shell:not(.cockpit-mode) #view-switcher {
   right: 12px;
   bottom: calc(
-    var(--mobile-tab-space) + 96px + var(--world-timeline-lift, 0px)
+    var(--mobile-tab-space) + 108px + var(--world-timeline-lift, 0px)
   );
 }
 
@@ -422,7 +443,7 @@ body.mobile-shell.cockpit-mode #mobile-tab-bar {
    bar and the attribution footer band. */
 body.mobile-shell #command-dock {
   bottom: calc(
-    var(--mobile-tab-space) + 32px + var(--world-timeline-lift, 0px)
+    var(--mobile-tab-space) + 44px + var(--world-timeline-lift, 0px)
   );
 }
 

@@ -2117,7 +2117,8 @@ body.cockpit-orbit #intel-hud .hud-summary {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px),
+  (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   #view-switcher {
     right: 16px;
     bottom: calc(16px + var(--world-timeline-lift, 0px));

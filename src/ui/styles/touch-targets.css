@@ -103,4 +103,80 @@
     transform: translate(-50%, -50%);
     content: '';
   }
+
+  /* Small controls in the drawers answer a 44px press drawn outside their box,
+     so they look the same. Buttons side by side share the gap between them. */
+  .ui-panel__head button,
+  .pp-header-row button,
+  .data-toggle-right .data-toggle-btn {
+    position: relative;
+  }
+
+  .ui-panel__head button::after,
+  .pp-header-row button::after {
+    position: absolute;
+    top: 50%;
+    inset-inline: -7px;
+    height: 44px;
+    transform: translateY(-50%);
+    content: '';
+  }
+
+  .data-toggle-right .data-toggle-btn::after,
+  .data-toggle-right .data-auto-chip::before {
+    position: absolute;
+    top: 50%;
+    bottom: auto;
+    inset-inline: -3px;
+    height: 44px;
+    transform: translateY(-50%);
+    content: '';
+  }
+
+  #smart-layers-row .ui-switch::before {
+    inset: -15px -8px;
+  }
+
+  /* Phones have room for the full width too. */
+  body.mobile-shell .ui-panel__head :is(button, .layer-finder__filter) {
+    margin-inline-start: 10px;
+  }
+
+  body.mobile-shell .ui-panel__head .layer-finder__filter > button {
+    margin-inline-start: 0;
+  }
+
+  body.mobile-shell .ui-panel__head button::after,
+  body.mobile-shell .pp-header-row button::after {
+    inset-inline: -12px;
+  }
+
+  body.mobile-shell #top-center-actions > button::after {
+    position: absolute;
+    inset: -5px;
+    content: '';
+  }
+
+  /* A layer's chips wrap onto several rows, so they grow rather than overlap:
+     30px boxes 14px apart. */
+  .data-toggle-controls,
+  .data-toggle-chip-run[role='group'] {
+    row-gap: 14px;
+  }
+
+  .data-toggle-controls:has(.data-toggle-chip) {
+    margin-block: 10px 8px;
+  }
+
+  .data-toggle-controls .data-toggle-chip {
+    position: relative;
+    min-width: 40px;
+    min-height: 30px;
+  }
+
+  .data-toggle-controls .data-toggle-chip::after {
+    position: absolute;
+    inset: -8px -3px;
+    content: '';
+  }
 }
