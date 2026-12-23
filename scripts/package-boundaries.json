@@ -655,6 +655,7 @@
     "modules": [
       "build/allowedHosts.js",
       "build/embed-framing.js",
+      "build/fonts.js",
       "build/localeChunks.js",
       "build/panel.js",
       "build/photonEndpoint.js",

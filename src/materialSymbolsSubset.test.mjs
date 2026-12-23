@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ICON_NAMES, TEXT_FONTS, googleFontsPlugin } from '../build/fonts.js';
+import { woff2Ligatures } from './testSupport/woff2Ligatures.mjs';
 import { WILDLIFE_BADGE_GLYPHS } from './layers/wildlifeSightings/sprites.js';
 
 const SRC_ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -54,8 +56,8 @@ function sourceFiles(directory = SRC_ROOT) {
 /**
  * Glyph names the sources ask the icon font for.
  *
- * Errs WIDE on purpose. A name the font does not carry costs nothing — Google
- * ignores an unknown `icon_names` entry and still returns 200 — while a glyph
+ * Errs WIDE on purpose. A name that is no glyph costs nothing — Google ignores
+ * an unknown `icon_names` entry, and NOT_GLYPHS lists it below — while a glyph
  * the subset is missing breaks the interface SILENTLY: the ligature never
  * forms, so the element renders the literal word `right_panel_open` instead of
  * falling back to a visible box.
@@ -110,39 +112,72 @@ function referencedGlyphs() {
   return found;
 }
 
-/** The `icon_names` list index.html asks Google for. */
-function subsettedGlyphs(html = readFileSync(INDEX_HTML, 'utf8')) {
-  const match =
-    /Material\+Symbols\+Outlined[^"]*[?&]icon_names=([a-z0-9_,]+)/.exec(html);
-  assert.ok(
-    match,
-    'index.html must request Material Symbols with an icon_names subset',
-  );
-  return new Set(match[1].split(','));
-}
+const FONTS = path.join(SRC_ROOT, 'ui', 'fonts');
 
-test('every glyph the sources render is in the icon_names subset', () => {
-  const subset = subsettedGlyphs();
+/**
+ * Words the wide scan above reads as glyphs that no icon has: a vision style
+ * and a switch state set as text. Listing them costs nothing.
+ */
+const NOT_GLYPHS = new Set(['normal', 'on']);
+
+test('every glyph the sources render is in the icon list', () => {
   const missing = [...referencedGlyphs()]
-    .filter(([glyph]) => !subset.has(glyph))
+    .filter(([glyph]) => !ICON_NAMES.includes(glyph))
     .map(([glyph, file]) => `${glyph} (${file})`);
 
   assert.deepEqual(
     missing,
     [],
-    'Glyphs named by the sources but absent from the index.html icon_names list. ' +
-      'Add them there — an unlisted glyph renders as its own name on screen: ' +
+    'Glyphs named by the sources but absent from ICON_NAMES in build/fonts.js. ' +
+      'Add them there and run `npm run fonts` — a glyph the font lacks renders ' +
+      'as its own name on screen: ' +
       missing.join(', '),
   );
 });
 
-test('the unused Material Icons Round family is not loaded', () => {
-  // A second icon font, 173 kB, for a family no source ever uses — and
-  // src/cockpitMarkup.test.mjs already asserts the markup must not use it.
-  const html = readFileSync(INDEX_HTML, 'utf8');
-  assert.doesNotMatch(
-    html,
-    /Material\+Icons\+Round/,
-    'index.html loads an icon font nothing renders',
+test('the bundled icon font draws every glyph in the icon list', () => {
+  const drawn = woff2Ligatures(
+    readFileSync(path.join(FONTS, 'material-symbols-outlined.woff2')),
   );
+  assert.deepEqual(
+    ICON_NAMES.filter((name) => !NOT_GLYPHS.has(name) && !drawn.has(name)),
+    [],
+    'listed in build/fonts.js but not in the font file: run `npm run fonts`',
+  );
+});
+
+test('every font is bundled: the page asks no other site for one', () => {
+  const html = readFileSync(INDEX_HTML, 'utf8');
+  assert.match(
+    html,
+    /<link rel="stylesheet" href="\/src\/ui\/fonts\/fonts\.css" \/>/,
+  );
+  assert.doesNotMatch(html, /fonts\.(?:googleapis|gstatic)\.com/);
+
+  const css = readFileSync(path.join(FONTS, 'fonts.css'), 'utf8');
+  const files = [...css.matchAll(/url\('\.\/([^']+)'\)/g)].map(
+    ([, name]) => name,
+  );
+  assert.equal(css.match(/url\(/g).length, files.length);
+  assert.deepEqual(
+    [...files].sort(),
+    readdirSync(FONTS)
+      .filter((name) => name.endsWith('.woff2'))
+      .sort(),
+  );
+  for (const { family, subsets } of TEXT_FONTS)
+    assert.equal(
+      css.split(`font-family: '${family}'`).length - 1,
+      subsets.length,
+      family,
+    );
+});
+
+test('the panel build takes the same fonts from Google', () => {
+  const html = googleFontsPlugin().transformIndexHtml.handler(
+    readFileSync(INDEX_HTML, 'utf8'),
+  );
+  assert.doesNotMatch(html, /ui\/fonts\/fonts\.css/);
+  assert.match(html, /family=JetBrains\+Mono[^"]*family=Noto\+Sans\+Hebrew/);
+  assert.match(html, /Material\+Symbols\+Outlined[^"]*icon_names=add,adjust,/);
 });

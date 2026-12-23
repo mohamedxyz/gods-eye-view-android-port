@@ -8098,7 +8098,8 @@ Shipped locales: **en** (source and fallback), **ar**, **de**, **es**, **fr**, *
   icon rails swap sides through logical properties (`inset-inline-*`,
   `margin-inline-*`), the dock and corner row reverse their order, and
   `src/ui/styles/rtl.css` holds the rest: no letter-spacing on Arabic and
-  Hebrew text, Noto Sans Arabic and Noto Sans Hebrew in the font stacks, the
+  Hebrew text, Noto Sans Arabic and Noto Sans Hebrew in the font stacks (all
+  fonts are bundled, `src/ui/fonts/`, so the app needs no font host), the
   intel HUD kept as a left-to-right instrument overlay, FM seek and the radio
   dial kept left to right. Intl formatters get `ar-u-nu-latn`, so numbers and
   dates keep Western digits.
