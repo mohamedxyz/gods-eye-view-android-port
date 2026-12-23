@@ -1,6 +1,7 @@
 # Android port plan
 
-Status: plan, 23 December 2026. Nothing here has run on a physical phone yet.
+Status, 23 December 2026: phase 1 is done, and most of phase 3. The app starts on
+an Android 16 emulator in CI; it has not run on a physical phone yet.
 "Measured" below means on Linux x64 or in desktop Chromium with phone emulation.
 
 ## Decision

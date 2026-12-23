@@ -3,8 +3,8 @@
 The web app in a WebView, with its API server running inside the app on Node.js.
 The plan and what is still missing: [docs/ANDROID-PORT-PLAN.md](../docs/ANDROID-PORT-PLAN.md).
 
-**Status:** the APK builds, and its server passes tests on desktop Node 24. It
-has not yet been run on a phone.
+**Status:** starts and draws the globe on an Android 16 emulator in CI. It has
+not yet been run on a phone.
 
 ## Build
 
