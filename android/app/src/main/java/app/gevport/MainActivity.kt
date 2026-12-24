@@ -437,7 +437,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         stop()
-        endBack()
+        backAsked = null
         outbox.close()
         web?.destroy()
         web = null
