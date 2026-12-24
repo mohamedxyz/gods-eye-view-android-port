@@ -1,6 +1,7 @@
 /**
  * Proves on a phone or emulator that the installed debug app starts, keeps
- * other apps out, and survives the background and the loss of its server.
+ * other apps out, survives the background and the loss of its server, and that
+ * Back, rotation, saving and sharing work with Android's own screens.
  *
  *   node android/ci/smoke.mjs [--apk path] [--out folder]
  *
@@ -137,6 +138,62 @@ async function pageStarted(appPid) {
   assert.equal(state.contextLost, false, 'the globe has no WebGL 2 context');
 }
 
+const back = () => shell('input keyevent KEYCODE_BACK');
+
+/** The activity the user sees, as `package/class`. */
+const topActivity = async () =>
+  /topResumedActivity=.*? ([\w.]+\/[\w.$]+)/.exec(
+    await shell('dumpsys activity activities | grep topResumedActivity='),
+  )?.[1] ?? '';
+
+const appOnTop = async () => (await topActivity()).startsWith(`${APP}/`);
+
+/** Waits for a screen of another app over this one. */
+const screenOver = (what, pattern) =>
+  until(what, 60, async () => {
+    const top = await topActivity();
+    if (!pattern.test(top)) throw new Error(`on top: ${top}`);
+    return top;
+  });
+
+/** Taps the view with this resource ID on the current screen. */
+async function tapView(id) {
+  const [x, y] = await until(`the view ${id}`, 60, async () => {
+    await shell('uiautomator dump /data/local/tmp/smoke-ui.xml');
+    const tree = await shell('cat /data/local/tmp/smoke-ui.xml');
+    const node = tree.split('<node').find((n) => n.includes(`"${id}"`));
+    const edges = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? '');
+    if (!edges) return null;
+    const [left, top, right, bottom] = edges.slice(1).map(Number);
+    return [(left + right) >> 1, (top + bottom) >> 1];
+  });
+  await shell(`input tap ${x} ${y}`);
+}
+
+/** Saves a small file the way the app's exports do. */
+const saveFromPage = (name, text) =>
+  page.evaluate(
+    (file, content) => {
+      const link = document.createElement('a');
+      link.download = file;
+      link.href = URL.createObjectURL(
+        new Blob([content], { type: 'text/plain' }),
+      );
+      link.click();
+      URL.revokeObjectURL(link.href);
+    },
+    name,
+    text,
+  );
+
+/** The app's temporary files for Android's screens must not pile up. */
+const outboxEmpties = () =>
+  until('the outbox to empty', 30, async () => {
+    const left = await shell(`run-as ${APP} ls no_backup/outbox`);
+    if (left) throw new Error(`left: ${left}`);
+    return true;
+  });
+
 /** The status of a request as another app on the phone would send it. */
 async function outsideStatus(url, headers = {}) {
   const port = await forward(`tcp:${PORT}`);
@@ -272,6 +329,135 @@ try {
       return now.frame >= before.frame + 3;
     });
     await screenshot('resumed');
+  });
+
+  await check('Back closes what is open, then leaves the app', async () => {
+    // The welcome card and whatever follows it.
+    await until('Back to leave the app', 120, async () => {
+      await back();
+      await sleep(3000);
+      return !(await appOnTop());
+    });
+    assert.equal(await pidOf(APP), appPid, 'Back ended the app');
+    await launch();
+    await until('the app to return', 60, appOnTop);
+    await until('the Layers sheet', 60, () =>
+      page.evaluate(() => {
+        const open = () => document.body.dataset.mobileSheet === 'layers';
+        if (!open())
+          document
+            .querySelector('.mobile-tab[data-mobile-sheet="layers"]')
+            ?.click();
+        return open();
+      }),
+    );
+    await back();
+    await until('the sheet to close', 30, () =>
+      page.evaluate(() => !document.body.hasAttribute('data-mobile-sheet')),
+    );
+    assert.ok(await appOnTop(), 'Back closed the sheet and left the app');
+  });
+
+  await check('Turning the phone keeps the page and phone layout', async () => {
+    const shape = () =>
+      page.evaluate(() => ({
+        wide: innerWidth > innerHeight,
+        size: `${innerWidth}x${innerHeight}`,
+        phone: document.body.classList.contains('mobile-shell'),
+        same: window.__smokeSamePage === true,
+      }));
+    const auto = await shell('settings get system accelerometer_rotation');
+    await shell('settings put system accelerometer_rotation 0');
+    try {
+      for (const [rotation, wide] of [
+        [1, true],
+        [0, false],
+      ]) {
+        await shell(`settings put system user_rotation ${rotation}`);
+        const now = await until('the page to turn', 60, async () => {
+          const state = await shape();
+          return state.wide === wide && state;
+        });
+        console.log(`  ${JSON.stringify(now)}`);
+        assert.ok(now.same, 'the page was reloaded');
+        assert.ok(now.phone, `no phone layout at ${now.size}`);
+        if (wide) await screenshot('landscape');
+      }
+    } finally {
+      await shell('settings put system user_rotation 0');
+      await shell(`settings put system accelerometer_rotation ${auto}`);
+    }
+  });
+
+  await check('A file saves where the user chooses', async () => {
+    const name = `gev-smoke-${Date.now()}.txt`;
+    const text = 'saved by the smoke test';
+    await saveFromPage(name, text);
+    await screenOver('the Save screen', /documentsui/);
+    await screenshot('save');
+    await tapView('android:id/button1');
+    await until('the app to return', 60, appOnTop);
+    const file = `/sdcard/Download/${name}`;
+    try {
+      await until(`the saved file ${file}`, 30, async () => {
+        const saved = await shell(`cat ${file}`);
+        if (saved !== text) throw new Error(`it holds: ${saved}`);
+        return true;
+      });
+    } finally {
+      await shell(`rm -f ${file}`);
+    }
+    await outboxEmpties();
+  });
+
+  await check('Cancelling a save leaves nothing behind', async () => {
+    await saveFromPage('gev-smoke-cancelled.txt', 'not saved');
+    await screenOver('the Save screen', /documentsui/);
+    await until('the app to return', 60, async () => {
+      await back();
+      await sleep(1500);
+      return appOnTop();
+    });
+    await outboxEmpties();
+  });
+
+  await check("A copied link opens Android's share menu", async () => {
+    await page.evaluate(() => {
+      // Without a tap the copy itself may be refused; the menu still opens.
+      navigator.clipboard
+        .writeText(`${location.origin}/share/smoketest123`)
+        .catch(() => {});
+    });
+    await screenOver('the share menu', /resolver|chooser/i);
+    await screenshot('share');
+    await back();
+    await until('the app to return', 60, appOnTop);
+    await outboxEmpties();
+  });
+
+  await check('A link shared to the app opens in it', async () => {
+    const link = 'https://app.godseyeview.ai/share/smoketest123';
+    await shell(
+      `am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT ${link} -n ${ACTIVITY}`,
+    );
+    await detach();
+    await until('the page of the link', 120, async () => {
+      const opened = await attachPage(appPid, ORIGIN);
+      try {
+        const address = await opened.evaluate(
+          () => performance.getEntriesByType('navigation')[0].name,
+        );
+        if (address !== `${ORIGIN}/share/smoketest123`)
+          throw new Error(`the page is ${address}`);
+        return true;
+      } finally {
+        await opened.close();
+      }
+    });
+    await pageStarted(appPid);
+    await page.evaluate(() => {
+      window.__smokeSamePage = true;
+    });
   });
 
   await check('The app recovers when its server is killed', async () => {
