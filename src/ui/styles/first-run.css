@@ -625,8 +625,9 @@
   content: '';
   position: absolute;
   top: 50%;
-  right: 0;
-  left: 0;
+  inset-inline-end: 0;
+  width: 100%;
+  min-width: 44px;
   height: 44px;
   transform: translateY(-50%);
 }
@@ -636,7 +637,8 @@
   color: var(--fr-accent);
 }
 
-.first-run-dismiss-touch {
+.first-run-dismiss-touch,
+.first-run-tip-touch {
   display: none;
 }
 
@@ -646,6 +648,12 @@
     display: none;
   }
   .first-run-dismiss-touch {
+    display: inline;
+  }
+  .first-run-tip-key {
+    display: none;
+  }
+  .first-run-tip-touch {
     display: inline;
   }
 }

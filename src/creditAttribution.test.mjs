@@ -1,4 +1,5 @@
 import { readStylesheet } from './testSupport/readStylesheet.mjs';
+import { PHONE_LANDSCAPE_MEDIA_QUERY } from './ui/mobileSheets.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -358,7 +359,13 @@ function ownBoxEntries() {
 
 /** A media condition the model can resolve, or null. */
 function parseMediaCondition(condition) {
-  const match = /^\(max-width:\s*(\d+)px\)$/.exec(condition.trim());
+  // A phone on its side shares the narrow rules at any width; its own
+  // placement (phone-landscape.css) is outside this width model.
+  const width = condition
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(`, ${PHONE_LANDSCAPE_MEDIA_QUERY}`, '');
+  const match = /^\(max-width:\s*(\d+)px\)$/.exec(width);
   return match ? Number(match[1]) : null;
 }
 
@@ -717,10 +724,10 @@ test('the full-width rail cannot inherit a height that overrides its floor', () 
     path.join(ROOT, 'src', 'ui', 'rightPanelRail.js'),
     'utf8',
   );
-  const gate = rail.indexOf("windowRef.matchMedia('(max-width: 720px)')");
+  const gate = rail.indexOf('windowRef.matchMedia(MOBILE_SHELL_MEDIA_QUERY)');
   assert.ok(
     gate > 0,
-    'the rail layout pass no longer keys off (max-width: 720px)',
+    'the rail layout pass no longer keys off the phone layout query',
   );
   const mobileBranch = rail.slice(
     gate,

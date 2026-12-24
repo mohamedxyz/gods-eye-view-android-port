@@ -1,6 +1,8 @@
 /**
- * Phone shell for narrow viewports (≤720px). The globe stays full screen and a
- * bottom tab bar opens one sheet at a time; each sheet shows existing panels,
+ * Phone shell for narrow viewports (≤720px) and phones on their side
+ * (MOBILE_SHELL_MEDIA_QUERY). The globe stays full screen and a bottom tab bar
+ * (at the side in landscape, styles/phone-landscape.css) opens one sheet at a
+ * time; each sheet shows existing panels,
  * which stay where they are in the rails while CSS presents them
  * (styles/mobile-shell.css). The command dock is the desktop one, above the
  * tab bar; while a keyboard is on screen the shell reports the height it
@@ -23,6 +25,7 @@ import {
 
 import {
   MOBILE_SHELL_CLASS,
+  MOBILE_SHELL_MEDIA_QUERY,
   MOBILE_SHEET_ATTR,
   MOBILE_SHEET_PANELS,
 } from './mobileSheets.js';
@@ -30,12 +33,12 @@ import { flushPanelContent } from './rail/panelContent.js';
 
 export {
   MOBILE_SHELL_CLASS,
+  MOBILE_SHELL_MEDIA_QUERY,
   MOBILE_SHEET_ATTR,
   MOBILE_SHEET_PANELS,
   sheetForPanelId,
 } from './mobileSheets.js';
 
-export const MOBILE_SHELL_MEDIA_QUERY = '(max-width: 720px)';
 /** On the page root while a phone keyboard covers part of the screen. */
 const KEYBOARD_OPEN_CLASS = 'mobile-keyboard-open';
 /**

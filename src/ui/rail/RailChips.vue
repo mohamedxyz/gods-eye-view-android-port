@@ -9,7 +9,7 @@ import UiButton from '../kit/UiButton.vue';
 import UiIcon from '../kit/UiIcon.vue';
 
 // Keyed chips shared by rail cards; the owner decides what a click does.
-// An `icon` chip shows a Material Symbol (named in index.html's `icon_names`
+// An `icon` chip shows a Material Symbol (named in build/fonts.js's `ICON_NAMES`
 // subset) with its label as the accessible name and tip; an `action` chip
 // (Zoom, Remove) is a plain button, not an on/off toggle. A `swatch` chip
 // (a CSS colour) keys what it turns on: the colour before its label and, with

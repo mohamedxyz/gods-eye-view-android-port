@@ -205,7 +205,8 @@ html:not([lang='en'])
     --gev-provider-lift: 3rem;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 720px),
+  (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   #command-dock #gev-voice-control[data-provider-choice='true'] {
     --gev-provider-lift: calc(2vh + 2.5rem);
   }
@@ -321,7 +322,8 @@ html:not([lang='en'])
     --gev-voice-tray-clearance: calc(3rem - 1.2rem);
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 720px),
+  (pointer: coarse) and (max-width: 1000px) and (max-height: 500px) {
   #gev-voice-control:has(> .gev-voice-settings-button) {
     --gev-voice-tray-clearance: calc(2vh + 2.5rem - 1.2rem);
   }

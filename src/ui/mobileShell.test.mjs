@@ -800,6 +800,25 @@ function touchEvent(
   return event;
 }
 
+test("the Layers sheet's list shrinks and scrolls inside its panel, clear of Tools", () => {
+  const css = readFileSync(
+    new URL('./styles/mobile-shell.css', import.meta.url),
+    'utf8',
+  );
+  const panel =
+    "body\\.mobile-shell\\[data-mobile-sheet='layers'\\]\\s+#left-panel-stack\\s+> #data-panel:not\\(\\.collapsed\\)";
+  const body = (selector) =>
+    new RegExp(`${selector}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+  // The sheet only has a maximum height, so a percentage height inside it is
+  // auto: every level down to the list has to shrink as a flex item.
+  assert.match(body(panel), /display:\s*flex;/);
+  assert.match(body(panel), /flex-direction:\s*column;/);
+  const frame = body(`${panel}\\s+> \\.data-panel-inner`);
+  assert.match(frame, /flex:\s*0 1 auto;/);
+  assert.match(frame, /min-height:\s*0;/);
+  assert.match(frame, /height:\s*auto;/);
+});
+
 test('downward sheet pull closes through borrowed-panel lifecycle and returns tab focus', () => {
   for (const sheet of Object.keys(MOBILE_SHEET_PANELS)) {
     const phone = fixture();

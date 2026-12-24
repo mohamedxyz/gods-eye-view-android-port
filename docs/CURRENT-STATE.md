@@ -4691,8 +4691,8 @@ returns the plain launcher.
 
 Narrow mobile Cockpit viewports suppress the layer stack, peripheral HUD, and
 secondary Context/briefing panes so the flight instruments and primary
-controls remain unobstructed. In the phone layout (720 px wide and below) the
-flight and bridge views put the collapsed Display and Radio launchers in one
+controls remain unobstructed. In the phone layout (720 px wide and below, and
+phones on their side) the flight and bridge views put the collapsed Display and Radio launchers in one
 row centred on the Reset/Exit axis, above the reticle and clear of the
 destination cue: below the roll arc in portrait, over the arc's lower tick
 ends in landscape. On short landscape screens the row stays on screen and
@@ -5976,8 +5976,9 @@ identifies expanded titles on both side rails.
 
 ## Phone layout
 
-At 720px and narrower, `src/ui/mobileShell.js` keeps the globe full screen and
-shows a bottom tab bar: Layers (Data Layers, with Authoring collapsed below),
+At 720px and narrower, and on a phone on its side (`MOBILE_SHELL_MEDIA_QUERY` in
+`src/ui/mobileSheets.js`: a coarse pointer, at most 1000px wide and 500px tall),
+`src/ui/mobileShell.js` keeps the globe full screen and shows a bottom tab bar: Layers (Data Layers, with Authoring collapsed below),
 Context (Global Context and its lists) and More (Visual, with its presets and Map Source). A tab opens one bottom sheet; the same tab, the backdrop
 or Escape closes it, and focus moves into the sheet and back to its tab. When
 a tap on the map opens a sheet, the click that ends that tap falls on the new
@@ -5988,7 +5989,8 @@ vertical scrolling, horizontal gestures, controls and multitouch stay native;
 a cancelled gesture or a sheet/viewport change cannot dismiss another sheet. Panels
 are not moved in the DOM: `styles/mobile-shell.css` presents the rails as the
 sheet. In the Layers sheet, Tools and Authoring keep their own height and the
-sheet scrolls; Data Layers gives way to them, down to 240px.
+sheet scrolls; Data Layers gives way to them, down to 240px, and its list
+scrolls inside its frame.
 
 Search is the desktop dock, `[mic] [Omnibar] [chat]`, at the bottom directly
 above the World Timeline and the tab bar (`styles/omnibar-dock.css` for both,
@@ -6001,6 +6003,14 @@ above it. An app's WebView may shrink the window for the keyboard instead: with 
 field in focus, a window more than 150px shorter than the tallest seen at its
 width counts as a keyboard too, and the tab bar steps aside. An open sheet hides
 the dock.
+
+On its side a phone has no height for a bottom bar and a sheet, so
+`styles/phone-landscape.css` stands the tab bar at the right edge, opens a sheet
+beside it at full height and puts the dock and the World Timeline side by side
+along the bottom. Turning the phone keeps the open sheet. The timeline steps
+aside while a keyboard or a sheet is up. The narrow-screen rules of the shared
+stylesheets carry the same query, and `src/ui/phoneLandscape.test.mjs` compares
+them. Assistant panels keep their desktop docking from 720px.
 
 On a touch screen wider than a phone, the listed compact desktop controls
 (panel header icons, Data Layers Finder buttons and chips, layer and Sonar
@@ -8089,7 +8099,8 @@ Shipped locales: **en** (source and fallback), **ar**, **de**, **es**, **fr**, *
   icon rails swap sides through logical properties (`inset-inline-*`,
   `margin-inline-*`), the dock and corner row reverse their order, and
   `src/ui/styles/rtl.css` holds the rest: no letter-spacing on Arabic and
-  Hebrew text, Noto Sans Arabic and Noto Sans Hebrew in the font stacks, the
+  Hebrew text, Noto Sans Arabic and Noto Sans Hebrew in the font stacks (all
+  fonts are bundled, `src/ui/fonts/`, so the app needs no font host), the
   intel HUD kept as a left-to-right instrument overlay, FM seek and the radio
   dial kept left to right. Intl formatters get `ar-u-nu-latn`, so numbers and
   dates keep Western digits.

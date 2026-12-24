@@ -134,7 +134,10 @@ function onSuppress(event) {
           <span class="first-run-tip-art" aria-hidden="true"><UiIcon name="search" :size="null" /><i class="first-run-tip-caret"></i></span>
           <span class="first-run-tip-copy">
             <strong>{{ t('Fly anywhere') }}</strong>
-            <small>{{ t('Press / to search places, live flights, ships or > commands.') }}</small>
+            <small>
+              <span class="first-run-tip-key">{{ t('Press / to search places, live flights, ships or > commands.') }}</span>
+              <span class="first-run-tip-touch">{{ t('Tap the search bar to find places, live flights, ships or > commands.') }}</span>
+            </small>
           </span>
         </li>
         <li class="first-run-tip first-run-tip--layers">
@@ -148,7 +151,10 @@ function onSuppress(event) {
           <span class="first-run-tip-art" aria-hidden="true"><UiIcon name="my_location" :size="null" /><i class="first-run-tip-ring"></i></span>
           <span class="first-run-tip-copy">
             <strong>{{ t('Inspect & looks') }}</strong>
-            <small>{{ t('Click anything for details, or press 1–6 for CRT, NVG and FLIR looks.') }}</small>
+            <small>
+              <span class="first-run-tip-key">{{ t('Click anything for details, or press 1–6 for CRT, NVG and FLIR looks.') }}</span>
+              <span class="first-run-tip-touch">{{ t('Tap anything for details. CRT, NVG and FLIR looks are in Visual.') }}</span>
+            </small>
           </span>
         </li>
       </ul>

@@ -917,6 +917,27 @@ test('the card closes without a keyboard: the ESC hint is a button, kept on phon
     css,
     /@media \(hover: none\) and \(pointer: coarse\) \{\s*\.first-run-dismiss-key \{\s*display: none;/,
   );
+  // The tips too: tapping in place of "Press /" and "press 1–6".
+  const touch =
+    /@media \(hover: none\) and \(pointer: coarse\) \{\s*\.first-run-dismiss-key[\s\S]*?\n\}/.exec(
+      css,
+    )[0];
+  assert.match(touch, /\.first-run-tip-key \{\s*display: none;/);
+  assert.match(touch, /\.first-run-tip-touch \{\s*display: inline;/);
+  assert.match(css, /\.first-run-tip-touch \{\s*display: none;/);
+  const view = fs.readFileSync(
+    new URL('./ui/views/WelcomeView.vue', import.meta.url),
+    'utf8',
+  );
+  const tips = [
+    ...view.matchAll(/first-run-tip-(key|touch)">\{\{ t\('([^']+)'/g),
+  ];
+  assert.deepEqual(
+    tips.map(([, kind]) => kind),
+    ['key', 'touch', 'key', 'touch'],
+  );
+  for (const [, kind, text] of tips)
+    if (kind === 'touch') assert.doesNotMatch(text, /press|click|key/i);
 });
 
 test('a short landscape phone keeps the card inside the viewport', () => {

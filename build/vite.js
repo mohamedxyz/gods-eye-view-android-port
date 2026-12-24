@@ -39,6 +39,8 @@ const REPO_ROOT_GLOB = escapeFsDenyPath(REPO_ROOT);
  * Cesium's WASM decoders. `blob:` is required in the built app: Cesium's
  * bundled workers bootstrap through `importScripts(blob:...)`, which a worker
  * checks against script-src (the dev server loads them by URL instead).
+ * The Google Fonts hosts are for the Maps JavaScript API, which loads its own
+ * fonts from there; the app's are bundled (build/fonts.js).
  * Widen any other directive only for a real violation.
  */
 export const BROWSER_CSP = [

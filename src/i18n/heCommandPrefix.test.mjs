@@ -7,6 +7,7 @@ import { setLocale, t } from './index.js';
 
 const KEYS = [
   'Press / to search places, live flights, ships or > commands.',
+  'Tap the search bar to find places, live flights, ships or > commands.',
   'Search places, layers, flights… or ask GEV  ·  > for commands',
 ];
 

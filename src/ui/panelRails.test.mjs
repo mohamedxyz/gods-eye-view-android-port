@@ -798,7 +798,7 @@ function narrowScreenBlocks(css) {
   const blocks = [];
   let from = 0;
   for (;;) {
-    const start = source.indexOf('@media (max-width: 720px) {', from);
+    const start = source.indexOf('@media (max-width: 720px)', from);
     if (start === -1) break;
     const open = source.indexOf('{', start);
     let depth = 0;

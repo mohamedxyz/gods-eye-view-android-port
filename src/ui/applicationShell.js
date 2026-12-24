@@ -1031,7 +1031,7 @@ export class StyleManager extends ShellFacade {
 
   /**
    * Phone layout: a bottom tab bar presenting one panel sheet at a time
-   * (src/ui/mobileShell.js). Inactive above 720px.
+   * (src/ui/mobileShell.js). Inactive outside MOBILE_SHELL_MEDIA_QUERY.
    * @returns {void}
    */
   _initMobileShell() {
@@ -1473,7 +1473,7 @@ export class StyleManager extends ShellFacade {
 
   /**
    * Bring a panel into view on a phone, where the rails show only as tab
-   * sheets: opens the sheet that holds it. Does nothing above 720px.
+   * sheets: opens the sheet that holds it. Does nothing elsewhere.
    * @param {string} panelId - DOM id of the panel.
    * @returns {void}
    */

@@ -23,7 +23,7 @@ html[dir='rtl'] #intel-hud {
 
 /* Font stacks: JetBrains Mono and Inter have no Arabic glyphs, and the
    generic monospace fallback is a fixed-pitch Arabic face that spaces every
-   letter apart. Noto Sans Arabic (loaded with the other Google fonts; its
+   letter apart. Noto Sans Arabic (bundled with the other fonts; its
    files download only when the page shows Arabic) leads the mono stack, so
    the spaces between Arabic words come from it too and not from the
    fixed-pitch Latin face. */
@@ -37,8 +37,8 @@ html:lang(ar) {
 }
 
 /* Hebrew: JetBrains Mono and Inter also lack Hebrew glyphs. Noto Sans Hebrew
-   (loaded with the other Google fonts; its files download only when the page
-   shows Hebrew) leads the stack so the body text keeps one proportional
+   (bundled with the other fonts; its files download only when the page shows
+   Hebrew) leads the stack so the body text keeps one proportional
    Hebrew face across platforms. */
 html:lang(he) {
   --font-mono:

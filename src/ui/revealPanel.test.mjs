@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { StyleManager } from './applicationShell.js';
+import { MOBILE_SHELL_MEDIA_QUERY } from './mobileSheets.js';
 
 function reveal({ phone }) {
   const sheets = [];
@@ -12,7 +13,7 @@ function reveal({ phone }) {
     getElementById: (id) => (id === 'global-context-panel' ? panel : null),
   };
   globalThis.matchMedia = (query) => ({
-    matches: phone && query === '(max-width: 720px)',
+    matches: phone && query === MOBILE_SHELL_MEDIA_QUERY,
   });
   try {
     StyleManager.prototype.revealPanel.call(
@@ -32,6 +33,6 @@ test('revealing a panel opens its phone sheet and scrolls the panel into view', 
   assert.deepEqual(scrolls, [{ block: 'nearest' }]);
 });
 
-test('revealing a panel above 720px neither opens a sheet nor scrolls the rail', () => {
+test('revealing a panel outside the phone layout neither opens a sheet nor scrolls the rail', () => {
   assert.deepEqual(reveal({ phone: false }), { sheets: [], scrolls: [] });
 });
