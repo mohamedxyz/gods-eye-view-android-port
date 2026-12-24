@@ -355,6 +355,8 @@ try {
     await until('the sheet to close', 30, () =>
       page.evaluate(() => !document.body.hasAttribute('data-mobile-sheet')),
     );
+    // A slow page once made the app leave as well, a moment later.
+    await sleep(8000);
     assert.ok(await appOnTop(), 'Back closed the sheet and left the app');
   });
 

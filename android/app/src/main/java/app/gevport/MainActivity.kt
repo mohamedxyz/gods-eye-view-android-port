@@ -53,7 +53,8 @@ class MainActivity : Activity() {
     private var quickFailures = 0
     private var chosenFiles: ValueCallback<Array<Uri>>? = null
     private var microphone: PermissionRequest? = null
-    private var backTimeout: Runnable? = null
+    /** The page Back was last put to and when, until it answers. */
+    private var backAsked: Pair<WebView, Long>? = null
 
     /** A video or photo the page shows full screen, above the page. */
     private var fullscreen: View? = null
@@ -391,23 +392,26 @@ class MainActivity : Activity() {
     private fun goBack() {
         if (fullscreen != null) return leaveFullscreen()
         val view = web ?: return leave()
-        // Pressed again before the page answered, or no answer: leave, never trap the user.
-        if (backTimeout != null) return leave()
-        val timeout = Runnable { leave() }
-        backTimeout = timeout
-        main.postDelayed(timeout, BACK_TIMEOUT_MS)
+        val now = SystemClock.uptimeMillis()
+        val asked = backAsked
+        if (asked != null && asked.first === view) {
+            // A busy page still closes its surface, late. Leaving on its behalf would do both, so
+            // only another press leaves a page that does not answer: the user is never trapped.
+            if (now - asked.second >= BACK_PATIENCE_MS) leave()
+            return
+        }
+        val question = view to now
+        backAsked = question
         view.evaluateJavascript("window.__gevAndroid?.back() === true") { closed ->
-            if (backTimeout === timeout && closed != "true") leave() else if (backTimeout === timeout) endBack()
+            if (backAsked === question) {
+                backAsked = null
+                if (closed != "true") leave()
+            }
         }
     }
 
-    private fun endBack() {
-        backTimeout?.let(main::removeCallbacks)
-        backTimeout = null
-    }
-
     private fun leave() {
-        endBack()
+        backAsked = null
         moveTaskToBack(true)
     }
 
@@ -451,7 +455,7 @@ class MainActivity : Activity() {
         const val REQUEST_FILES = 1
         const val REQUEST_MICROPHONE = 2
         const val REQUEST_SAVE = 3
-        const val BACK_TIMEOUT_MS = 1500L
+        const val BACK_PATIENCE_MS = 1500L
         const val MAX_SHARED_TEXT = 8000
 
         /** HOSTED_ORIGIN in android/server/pageLinks.mjs. */
