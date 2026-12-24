@@ -360,6 +360,30 @@ try {
     assert.ok(await appOnTop(), 'Back closed the sheet and left the app');
   });
 
+  await check('A Back from before leaving is forgotten', async () => {
+    // A page too busy to answer Back until the user has gone and returned.
+    await page.evaluate(() => {
+      window.__smokeFree = false;
+      setTimeout(() => {
+        const end = performance.now() + 25_000;
+        while (performance.now() < end);
+        window.__smokeFree = true;
+      }, 200);
+    });
+    await sleep(1000);
+    await back();
+    await sleep(2000);
+    await shell('input keyevent KEYCODE_HOME');
+    await until('the app to leave', 30, async () => !(await appOnTop()));
+    await launch();
+    await until('the app to return', 60, appOnTop);
+    await until('the page to be free', 60, () =>
+      page.evaluate(() => window.__smokeFree),
+    );
+    await sleep(8000);
+    assert.ok(await appOnTop(), 'an old Back left the app again');
+  });
+
   await check('Turning the phone keeps the page and phone layout', async () => {
     const shape = () =>
       page.evaluate(() => ({

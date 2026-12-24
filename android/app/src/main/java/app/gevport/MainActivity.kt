@@ -424,6 +424,13 @@ class MainActivity : Activity() {
         web?.onResume()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // A press from before the user left must not send them away again, nor count as the first
+        // of two when they press Back now.
+        backAsked = null
+    }
+
     override fun onStop() {
         outbox.onStop()
         web?.onPause()
